@@ -1285,12 +1285,16 @@ struct FileBrowserView: View {
         DispatchQueue.global(qos: .userInitiated).async {
             if shouldGrant {
                 var handle: Int64 = -1
-                if ContainerAccessPolicy.shouldAttemptMCM(bundleID: targetBundleID),
+                if isRoot,
+                   ContainerAccessPolicy.shouldAttemptMCM(bundleID: targetBundleID),
                    let targetBundleID {
                     var activationError: NSString?
                     handle = MCMActivateContainer(2, targetBundleID, false, &activationError)
                     let detail = activationError.map { String($0) } ?? "none"
                     log("filebrowser: MCM activate \(targetBundleID) -> \(handle), detail=\(detail)")
+                }
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrantAncestors(path)
                 }
                 if handle < 0 {
                     handle = ContainerStore.grantContainerAccess(path)
@@ -1883,6 +1887,9 @@ private struct PreparedFilePreview {
 
 private enum FilePreviewService {
     static func makePreviewCopy(of sourceURL: URL) throws -> PreparedFilePreview {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(sourceURL.path)
+        }
         let values = try sourceURL.resourceValues(
             forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey]
         )
@@ -1901,7 +1908,16 @@ private enum FilePreviewService {
                 at: directory,
                 withIntermediateDirectories: true
             )
-            try FileManager.default.copyItem(at: sourceURL, to: destination)
+            do {
+                try FileManager.default.copyItem(at: sourceURL, to: destination)
+            } catch {
+                if ExploitSupportPolicy.worseQueryAvailable,
+                   let data = WQBridgeReadFile(sourceURL.path, 64 * 1024 * 1024, nil) {
+                    try data.write(to: destination, options: .atomic)
+                } else {
+                    throw error
+                }
+            }
             return PreparedFilePreview(fileURL: destination, directoryURL: directory)
         } catch {
             try? FileManager.default.removeItem(at: directory)

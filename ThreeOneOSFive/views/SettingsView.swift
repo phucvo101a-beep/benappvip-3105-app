@@ -7,6 +7,8 @@ struct SettingsView: View {
     @ObservedObject private var keyAuth = KeyAuthManager.shared
     @State private var copiedKey = false
     @State private var showKeyDetails = false
+    @State private var showResetAccessCacheConfirm = false
+    @State private var resetAccessCacheMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -138,6 +140,11 @@ struct SettingsView: View {
                                 )
                         }
                         .padding(.vertical, 8)
+
+                        if AppInfo.versionTuple.major >= 26 {
+                            SettingsRowDivider()
+                            worseQueryStatusRow
+                        }
                     }
 
                     SettingsGroup(title: "CÔNG CỤ VÀ BẢO TRÌ") {
@@ -161,6 +168,21 @@ struct SettingsView: View {
                                     symbol: "arrow.counterclockwise",
                                     title: "Đặt lại hình nền",
                                     detail: language.text("wallpaper.reset_settings_footer")
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if AppInfo.versionTuple.major >= 26, WQBridgeAvailable() {
+                            SettingsRowDivider()
+                            Button {
+                                DevHaptics.light()
+                                showResetAccessCacheConfirm = true
+                            } label: {
+                                SettingsNavigationRow(
+                                    symbol: "wrench.and.screwdriver.fill",
+                                    title: "Đặt lại bộ nhớ đệm truy cập",
+                                    detail: "Sửa lỗi symlink Library/Caches của App Group khi quét/ghi bị từ chối trên iOS 26/27"
                                 )
                             }
                             .buttonStyle(.plain)
@@ -189,6 +211,25 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showKeyDetails) {
                 KeyLicenseDetailView()
+            }
+            .alert("Đặt lại bộ nhớ đệm truy cập?", isPresented: $showResetAccessCacheConfirm) {
+                Button("Hủy", role: .cancel) {}
+                Button("Đặt lại", role: .destructive) {
+                    performAccessCacheReset()
+                }
+            } message: {
+                Text("Thao tác này khôi phục trạng thái Library/Caches trong App Group mà không làm mất dữ liệu ứng dụng khác.")
+            }
+            .alert(
+                "Bộ nhớ đệm truy cập",
+                isPresented: Binding(
+                    get: { resetAccessCacheMessage != nil },
+                    set: { if !$0 { resetAccessCacheMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) { resetAccessCacheMessage = nil }
+            } message: {
+                Text(resetAccessCacheMessage ?? "")
             }
         }
         .tint(AppTheme.accent)
@@ -336,6 +377,53 @@ struct SettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay { SpecularRimBorder(cornerRadius: 20) }
         .shadow(color: .black.opacity(0.32), radius: 18, y: 8)
+    }
+
+    private var worseQueryStatusRow: some View {
+        let patched = ExploitSupportPolicy.isWorseQueryPatched(build: AppInfo.osBuild)
+        let group = WQBridgeAppGroup()
+        let isReady = !patched && group != nil
+        let tint: Color = isReady ? AppTheme.success : (patched ? AppTheme.danger : AppTheme.warning)
+        let detail: String
+        if patched {
+            detail = "Apple đã vá worse_query từ 27.3 beta 2 (24C5049d)."
+        } else if let group {
+            detail = "App Group: \(group)"
+        } else {
+            detail = "Thiếu App Group — cần AltStore/SideStore/Impactor hoặc profile có App Group."
+        }
+        return HStack(spacing: 12) {
+            SettingsSymbol(symbol: isReady ? "app.badge.checkmark.fill" : "exclamationmark.triangle.fill", tint: tint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Sandbox worse_query (iOS 26/27)")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(AppTheme.subduedText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            AppStatusPill(title: isReady ? "SẴN SÀNG" : (patched ? "ĐÃ VÁ" : "THIẾU GROUP"), tint: tint, systemName: isReady ? "checkmark" : "xmark")
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func performAccessCacheReset() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            var errorText: NSString?
+            let ok = WQBridgeResetAccessCache(&errorText)
+            let detail = errorText.map(String.init)
+            DispatchQueue.main.async {
+                if ok {
+                    resetAccessCacheMessage = "Đã đặt lại bộ nhớ đệm truy cập App Group thành công."
+                    log("settings: WQBridgeResetAccessCache succeeded")
+                } else {
+                    resetAccessCacheMessage = detail ?? "Không thể đặt lại bộ nhớ đệm truy cập."
+                    log("settings: WQBridgeResetAccessCache failed: \(detail ?? "unknown")")
+                }
+            }
+        }
     }
 
     private var footer: some View {

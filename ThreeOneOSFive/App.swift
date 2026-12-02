@@ -190,9 +190,26 @@ class AppState: ObservableObject {
         }
 #endif
 
-        unsupportedMessage = supported ? nil : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
+        let isPatched27 = v.major == 27 && ExploitSupportPolicy.isWorseQueryPatched(build: AppInfo.osBuild)
+        unsupportedMessage = supported
+            ? nil
+            : (isPatched27
+                ? "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) — worse_query đã bị vá"
+                : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))")
         if let unsupportedMessage {
             exploitStatus = .unsupported(unsupportedMessage)
+            return
+        }
+
+        if v.major >= 26 {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                let group = WQBridgeAppGroup() ?? "unknown"
+                exploitStatus = .success(method: "worse_query")
+                log("app: worse_query ready (appGroup=\(group))")
+            } else {
+                exploitStatus = .failed(method: "No App Group", code: -1)
+                log("app: worse_query unavailable — App Group entitlement missing (sign with AltStore/SideStore/Impactor or an App Group profile)")
+            }
             return
         }
 

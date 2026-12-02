@@ -98,6 +98,9 @@ enum FileBrowserMetadataScanner {
         at directory: URL,
         fileManager: FileManager = .default
     ) throws -> FileBrowserDirectorySummary {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(directory.path)
+        }
         let rootValues = try directory.resourceValues(
             forKeys: [.isDirectoryKey, .isSymbolicLinkKey]
         )
@@ -105,43 +108,67 @@ enum FileBrowserMetadataScanner {
             throw CocoaError(.fileReadInvalidFileName)
         }
 
-        let childCount = try fileManager.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: nil
-        ).count
+        let childCount: Int
+        if let listed = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+            childCount = listed.count
+        } else if ExploitSupportPolicy.worseQueryAvailable,
+                  let wqListed = WQBridgeListDirectory(directory.path, nil) {
+            childCount = wqListed.count
+        } else {
+            throw CocoaError(.fileReadNoPermission)
+        }
         let keys: [URLResourceKey] = [
             .isDirectoryKey,
             .isRegularFileKey,
             .isSymbolicLinkKey,
             .fileSizeKey
         ]
-        guard let enumerator = fileManager.enumerator(
+        if let enumerator = fileManager.enumerator(
             at: directory,
             includingPropertiesForKeys: keys,
             options: [],
             errorHandler: { _, _ in true }
-        ) else {
-            throw CocoaError(.fileReadUnknown)
-        }
-
-        var byteCount: Int64 = 0
-        for case let itemURL as URL in enumerator {
-            guard let values = try? itemURL.resourceValues(forKeys: Set(keys)) else {
-                continue
+        ) {
+            var byteCount: Int64 = 0
+            var hadUnreadableDir = false
+            for case let itemURL as URL in enumerator {
+                if ExploitSupportPolicy.worseQueryAvailable,
+                   (try? itemURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                    _ = WQBridgeGrant(itemURL.path)
+                }
+                guard let values = try? itemURL.resourceValues(forKeys: Set(keys)) else {
+                    hadUnreadableDir = true
+                    continue
+                }
+                if values.isSymbolicLink == true {
+                    if values.isDirectory == true { enumerator.skipDescendants() }
+                    continue
+                }
+                guard values.isRegularFile == true else { continue }
+                let itemSize = Int64(max(0, values.fileSize ?? 0))
+                let (sum, overflow) = byteCount.addingReportingOverflow(itemSize)
+                byteCount = overflow ? Int64.max : sum
             }
-            if values.isSymbolicLink == true {
-                if values.isDirectory == true { enumerator.skipDescendants() }
-                continue
+            if hadUnreadableDir, ExploitSupportPolicy.worseQueryAvailable {
+                var wqBytes: UInt64 = 0
+                if WQBridgeMeasureDirectory(directory.path, &wqBytes, nil) {
+                    byteCount = wqBytes > UInt64(Int64.max) ? Int64.max : Int64(wqBytes)
+                }
             }
-            guard values.isRegularFile == true else { continue }
-            let itemSize = Int64(max(0, values.fileSize ?? 0))
-            let (sum, overflow) = byteCount.addingReportingOverflow(itemSize)
-            byteCount = overflow ? Int64.max : sum
+            return FileBrowserDirectorySummary(
+                byteCount: byteCount,
+                childCount: childCount
+            )
         }
-
-        return FileBrowserDirectorySummary(
-            byteCount: byteCount,
-            childCount: childCount
-        )
+        if ExploitSupportPolicy.worseQueryAvailable {
+            var wqBytes: UInt64 = 0
+            if WQBridgeMeasureDirectory(directory.path, &wqBytes, nil) {
+                return FileBrowserDirectorySummary(
+                    byteCount: wqBytes > UInt64(Int64.max) ? Int64.max : Int64(wqBytes),
+                    childCount: childCount
+                )
+            }
+        }
+        throw CocoaError(.fileReadUnknown)
     }
 }

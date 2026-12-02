@@ -52,6 +52,10 @@ enum ZIPArchiveExtractor {
     ) throws -> ZIPArchiveExtractionResult {
         let archive = archiveURL.standardizedFileURL
         let destinationDirectory = directoryURL.standardizedFileURL
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(archive.path)
+            _ = WQBridgeGrantAncestors(destinationDirectory.path)
+        }
         let archiveValues = try archive.resourceValues(
             forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
         )
@@ -121,6 +125,9 @@ enum ZIPArchiveExtractor {
                     at: target.deletingLastPathComponent(),
                     withIntermediateDirectories: true
                 )
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrantAncestors(target.path)
+                }
                 let status = archive.path.withCString { archivePath in
                     target.path.withCString { targetPath in
                         browserZIPExtractEntry(

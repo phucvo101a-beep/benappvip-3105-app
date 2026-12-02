@@ -112,11 +112,14 @@ enum FileReplacementService {
         let stagingURL = targetURL.deletingLastPathComponent()
             .appendingPathComponent(".3105-replacement-\(UUID().uuidString)")
         let stagingAttributes = retainedAttributes(from: targetAttributes)
-        guard fileManager.createFile(
+        if !fileManager.createFile(
             atPath: stagingURL.path,
             contents: nil,
             attributes: stagingAttributes
-        ) else {
+        ) {
+            if let fallback = try? fallbackWriteViaWQBridge(sourceURL: sourceURL, targetURL: targetURL, fileManager: fileManager) {
+                return fallback
+            }
             throw FileReplacementError.replacementFailed
         }
         defer { try? fileManager.removeItem(at: stagingURL) }
@@ -141,6 +144,9 @@ enum FileReplacementService {
         } catch let error as FileReplacementError {
             throw error
         } catch {
+            if let fallback = try? fallbackWriteViaWQBridge(sourceURL: sourceURL, targetURL: targetURL, fileManager: fileManager) {
+                return fallback
+            }
             throw FileReplacementError.replacementFailed
         }
 
@@ -154,9 +160,39 @@ enum FileReplacementService {
             throw FileReplacementError.symbolicLinkUnsupported
         }
         guard rename(stagingURL.path, targetURL.path) == 0 else {
+            if let fallback = try? fallbackWriteViaWQBridge(sourceURL: sourceURL, targetURL: targetURL, fileManager: fileManager) {
+                return fallback
+            }
             throw FileReplacementError.replacementFailed
         }
         return FileReplacementResult(targetURL: targetURL, byteCount: copied)
+    }
+
+    private static func fallbackWriteViaWQBridge(
+        sourceURL: URL,
+        targetURL: URL,
+        fileManager: FileManager
+    ) throws -> FileReplacementResult? {
+        guard ExploitSupportPolicy.worseQueryAvailable else { return nil }
+        let currentValues = try values(
+            for: targetURL,
+            missingError: .targetMissing,
+            fileManager: fileManager
+        )
+        guard currentValues.isSymbolicLink != true,
+              currentValues.isDirectory != true else {
+            throw FileReplacementError.symbolicLinkUnsupported
+        }
+        let maxBytes = 128 * 1024 * 1024
+        guard let data = (try? Data(contentsOf: sourceURL))
+            ?? WQBridgeReadFile(sourceURL.path, UInt(maxBytes), nil) else {
+            return nil
+        }
+        guard data.count <= maxBytes,
+              WQBridgeWriteFile(targetURL.path, data, nil) else {
+            return nil
+        }
+        return FileReplacementResult(targetURL: targetURL, byteCount: Int64(data.count))
     }
 
     private static func values(

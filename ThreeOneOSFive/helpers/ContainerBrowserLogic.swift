@@ -43,7 +43,7 @@ enum ContainerDiscoveryMerger {
 
 enum ContainerAccessPolicy {
     static func shouldRequestGrant(isRoot: Bool) -> Bool {
-        isRoot
+        isRoot || ExploitSupportPolicy.worseQueryAvailable
     }
 
     static func shouldAttemptMCM(bundleID: String?) -> Bool {

@@ -73,6 +73,10 @@
 		3105SEC02 /* GeneratedSecurityConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105SEC01; };
 		3105SEC04 /* SecureMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105SEC03; };
 		3105SEC06 /* SecCoreBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105SEC05; };
+		3105WQ01 /* WQAccess.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105WQ11; };
+		3105WQ02 /* WQBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105WQ12; };
+		3105WQ03 /* WQLaunchServices.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105WQ13; };
+		3105WQ04 /* WQLocalization.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105WQ14; };
 		3105A228 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3105A120; };
 		3105A211 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3105A031; };
 		3105P101 /* Antena_PhucVN_FFVN.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P001; };
@@ -187,6 +191,18 @@
 		3105K100 /* FileBrowserMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserMetadata.swift; sourceTree = "<group>"; };
 								3105M101 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDashboardView.swift; sourceTree = "<group>"; };
 		3105A122 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
+		3105WQ11 /* WQAccess.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WQAccess.m; sourceTree = "<group>"; };
+		3105WQ12 /* WQBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WQBridge.m; sourceTree = "<group>"; };
+		3105WQ13 /* WQLaunchServices.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WQLaunchServices.m; sourceTree = "<group>"; };
+		3105WQ14 /* WQLocalization.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WQLocalization.m; sourceTree = "<group>"; };
+		3105WQ15 /* WQAccess.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQAccess.h; sourceTree = "<group>"; };
+		3105WQ16 /* WQAccessSafety.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQAccessSafety.h; sourceTree = "<group>"; };
+		3105WQ17 /* WQBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQBridge.h; sourceTree = "<group>"; };
+		3105WQ18 /* WQCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQCore.h; sourceTree = "<group>"; };
+		3105WQ19 /* WQLaunchServices.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQLaunchServices.h; sourceTree = "<group>"; };
+		3105WQ1A /* WQLocalization.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQLocalization.h; sourceTree = "<group>"; };
+		3105WQ1B /* WQScanJournal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WQScanJournal.h; sourceTree = "<group>"; };
+		3105WQ1C /* ThreeOneOSFive.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThreeOneOSFive.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -213,6 +229,7 @@
 			children = (
 				3105A050 /* ThreeOneOSFive-Bridging-Header.h */,
 				3105A060 /* Info.plist */,
+				3105WQ1C /* ThreeOneOSFive.entitlements */,
 				3105A020 /* App.swift */,
 				3105A021 /* ContentView.swift */,
 				3105A403 /* exploit */,
@@ -255,8 +272,27 @@
 				3105A041 /* mcm_bridge.h */,
 				3105F100 /* wallpaper_zip.c */,
 				3105F101 /* wallpaper_zip.h */,
+				3105WQ20 /* wqfiles */,
 			);
 			path = exploit;
+			sourceTree = "<group>";
+		};
+		3105WQ20 /* wqfiles */ = {
+			isa = PBXGroup;
+			children = (
+				3105WQ15 /* WQAccess.h */,
+				3105WQ11 /* WQAccess.m */,
+				3105WQ16 /* WQAccessSafety.h */,
+				3105WQ17 /* WQBridge.h */,
+				3105WQ12 /* WQBridge.m */,
+				3105WQ18 /* WQCore.h */,
+				3105WQ19 /* WQLaunchServices.h */,
+				3105WQ13 /* WQLaunchServices.m */,
+				3105WQ1A /* WQLocalization.h */,
+				3105WQ14 /* WQLocalization.m */,
+				3105WQ1B /* WQScanJournal.h */,
+			);
+			path = wqfiles;
 			sourceTree = "<group>";
 		};
 		3105A404 /* views */ = {
@@ -483,6 +519,10 @@
 				3105M201,
 				3105LD02,
 				3105LD04,
+				3105WQ01,
+				3105WQ02,
+				3105WQ03,
+				3105WQ04,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -505,7 +545,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = "ThreeOneOSFive/ThreeOneOSFive.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -524,7 +564,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.0;
-				OTHER_LDFLAGS = "-lz";
+				OTHER_LDFLAGS = "-lz -framework Security";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.apple.mobile.MobileHouseArrest";
 				PRODUCT_NAME = 3105;
 				COPY_PHASE_STRIP = YES;
@@ -544,7 +584,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = "ThreeOneOSFive/ThreeOneOSFive.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -563,7 +603,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.0;
-				OTHER_LDFLAGS = "-lz";
+				OTHER_LDFLAGS = "-lz -framework Security";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.apple.mobile.MobileHouseArrest";
 				PRODUCT_NAME = 3105;
 				COPY_PHASE_STRIP = YES;

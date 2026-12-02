@@ -497,13 +497,26 @@ struct CleanerView: View {
                         ContainerPresentationPolicy.shouldShow(bundleID: $0)
                     },
                     activateContainer: { application in
-                    var activationError: NSString?
-                        return MCMActivateContainerPath(
-                        2,
+                        var activationError: NSString?
+                        if let path = MCMActivateContainerPath(
+                            2,
                             application.bundleID,
-                        false,
-                        &activationError
-                        )
+                            false,
+                            &activationError
+                        ), ContainerStore.isApplicationContainerPath(path) {
+                            if ExploitSupportPolicy.worseQueryAvailable {
+                                _ = WQBridgeGrant(path)
+                            }
+                            return path
+                        }
+                        if !application.containerPath.isEmpty,
+                           ContainerStore.isApplicationContainerPath(application.containerPath) {
+                            if ExploitSupportPolicy.worseQueryAvailable {
+                                _ = WQBridgeGrant(application.containerPath)
+                            }
+                            return application.containerPath
+                        }
+                        return ContainerStore.resolveAppContainerPath(bundleID: application.bundleID)
                     },
                     isValidContainerPath: ContainerStore.isApplicationContainerPath,
                     usageForContainer: { containerPath in
@@ -550,6 +563,10 @@ struct CleanerView: View {
                 scanNewApps(progressiveApps)
             }
             scanNewApps(mhaApps)
+            if ExploitSupportPolicy.worseQueryAvailable {
+                let fsApps = ContainerStore.containersFromFilesystem()
+                scanNewApps(fsApps)
+            }
             publish(force: true)
 
             DispatchQueue.main.async {

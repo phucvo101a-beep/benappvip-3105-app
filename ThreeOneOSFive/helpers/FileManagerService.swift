@@ -207,6 +207,10 @@ enum FileManagerService {
             )
             return destinationURL
         } catch {
+            if ExploitSupportPolicy.worseQueryAvailable,
+               WQBridgeCreateDirectory(destinationURL.path, nil) {
+                return destinationURL
+            }
             throw FileManagerOperationError.cannotCreate
         }
     }
@@ -241,6 +245,10 @@ enum FileManagerService {
             try fileManager.moveItem(at: sourceURL, to: destinationURL)
             return destinationURL
         } catch {
+            if ExploitSupportPolicy.worseQueryAvailable,
+               WQBridgeRenameFile(sourceURL.path, destinationURL.lastPathComponent, nil) {
+                return destinationURL
+            }
             throw FileManagerOperationError.cannotRename
         }
     }
@@ -261,6 +269,11 @@ enum FileManagerService {
             grantForIO(at: itemURL)
             try fileManager.removeItem(at: itemURL)
         } catch {
+            if ExploitSupportPolicy.worseQueryAvailable,
+               itemValues.isDirectory != true,
+               WQBridgeDeleteFile(itemURL.path, nil) {
+                return
+            }
             throw FileManagerOperationError.cannotDelete
         }
     }
@@ -377,6 +390,10 @@ enum FileManagerService {
         in directoryURL: URL,
         fileManager: FileManager = .default
     ) throws -> FileArchiveResult {
+        grantForIO(at: directoryURL)
+        for sourceURL in sourceURLs {
+            grantForIO(at: sourceURL)
+        }
         try validateDirectory(directoryURL, fileManager: fileManager)
         var name = try validatedName(rawName)
         if (name as NSString).pathExtension.lowercased() != "zip" {
@@ -507,6 +524,8 @@ enum FileManagerService {
         into directoryURL: URL,
         fileManager: FileManager = .default
     ) throws -> ZIPArchiveExtractionResult {
+        grantForIO(at: archiveURL)
+        grantForIO(at: directoryURL)
         do {
             return try ZIPArchiveExtractor.extract(
                 archiveURL: archiveURL,
@@ -574,6 +593,9 @@ enum FileManagerService {
             throw FileManagerOperationError.sourceMissing
         }
         while let item = enumerator.nextObject() as? URL {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                _ = WQBridgeGrant(item.path)
+            }
             let values = try item.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
             if values.isSymbolicLink == true {
                 if values.isDirectory == true { enumerator.skipDescendants() }
@@ -616,6 +638,8 @@ enum FileManagerService {
         replacing: Bool,
         fileManager: FileManager
     ) throws {
+        grantForIO(at: sourceURL)
+        grantForIO(at: destinationURL)
         let staging = destinationURL.deletingLastPathComponent()
             .appendingPathComponent(".3105-copy-\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: staging) }
@@ -640,6 +664,8 @@ enum FileManagerService {
         replacing: Bool,
         fileManager: FileManager
     ) throws {
+        grantForIO(at: sourceURL)
+        grantForIO(at: destinationURL)
         if !replacing {
             do {
                 try fileManager.moveItem(at: sourceURL, to: destinationURL)
@@ -713,6 +739,7 @@ enum FileManagerService {
         missingError: FileManagerOperationError,
         fileManager: FileManager
     ) throws -> URLResourceValues {
+        grantForIO(at: url)
         guard fileManager.fileExists(atPath: url.path) else { throw missingError }
         do {
             return try url.resourceValues(
@@ -724,6 +751,8 @@ enum FileManagerService {
     }
 
     private static func copyFile(from sourceURL: URL, to stagingURL: URL) throws -> Int64 {
+        grantForIO(at: sourceURL)
+        grantForIO(at: stagingURL)
         do {
             let source = try FileHandle(forReadingFrom: sourceURL)
             let staging = try FileHandle(forWritingTo: stagingURL)
@@ -764,6 +793,10 @@ enum FileManagerService {
         )
         guard descriptor >= 0 else {
             if errno == EEXIST { throw existingError }
+            if ExploitSupportPolicy.worseQueryAvailable,
+               WQBridgeCreateFile(url.path, Data(), nil) {
+                return
+            }
             throw failureError
         }
         guard close(descriptor) == 0 else {

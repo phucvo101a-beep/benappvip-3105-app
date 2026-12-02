@@ -125,6 +125,10 @@ enum WallpaperInstaller {
                     isDirectory: true
                 )
                 defer { try? fileManager.removeItem(at: stagingURL) }
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(destinationDirectory.path)
+                    _ = WQBridgeGrantAncestors(stagingURL.path)
+                }
                 try fileManager.copyItem(at: source.directoryURL, to: stagingURL)
                 try validateDescriptorTree(
                     stagingURL,
@@ -197,6 +201,9 @@ enum WallpaperInstaller {
                 includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]
             )
             for child in children {
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(child.path)
+                }
                 let values = try child.resourceValues(
                     forKeys: [.isDirectoryKey, .isSymbolicLinkKey]
                 )
@@ -212,6 +219,9 @@ enum WallpaperInstaller {
                     fileManager: fileManager
                 ) else { continue }
                 try WallpaperLayoutScanner.validateDirectory(child, fileManager: fileManager)
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrantAncestors(child.path)
+                }
                 try fileManager.removeItem(at: child)
                 removed += 1
             }
@@ -280,6 +290,9 @@ enum WallpaperInstaller {
                     isDirectory: true
                 )
                 if fileManager.fileExists(atPath: installedURL.path) {
+                    if ExploitSupportPolicy.worseQueryAvailable {
+                        _ = WQBridgeGrantAncestors(installedURL.path)
+                    }
                     try WallpaperLayoutScanner.validateDirectory(
                         installedURL,
                         fileManager: fileManager

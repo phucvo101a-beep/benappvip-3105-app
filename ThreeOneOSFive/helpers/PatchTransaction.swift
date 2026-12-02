@@ -983,26 +983,37 @@ enum PatchTransaction {
         let staging = target.deletingLastPathComponent()
             .appendingPathComponent(".3105-restore-\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: staging) }
-        try fileManager.copyItem(at: source, to: staging)
-        if preservingExistingAttributes,
-           let current = try? fileManager.attributesOfItem(atPath: target.path) {
-            var attributes: [FileAttributeKey: Any] = [:]
-            if let permissions = current[.posixPermissions] {
-                attributes[.posixPermissions] = permissions
+        do {
+            try fileManager.copyItem(at: source, to: staging)
+            if preservingExistingAttributes,
+               let current = try? fileManager.attributesOfItem(atPath: target.path) {
+                var attributes: [FileAttributeKey: Any] = [:]
+                if let permissions = current[.posixPermissions] {
+                    attributes[.posixPermissions] = permissions
+                }
+                if let protection = current[.protectionKey] {
+                    attributes[.protectionKey] = protection
+                }
+                if !attributes.isEmpty {
+                    try fileManager.setAttributes(attributes, ofItemAtPath: staging.path)
+                }
             }
-            if let protection = current[.protectionKey] {
-                attributes[.protectionKey] = protection
+            let handle = try FileHandle(forWritingTo: staging)
+            try handle.synchronize()
+            try handle.close()
+            guard rename(staging.path, target.path) == 0 else {
+                if ExploitSupportPolicy.worseQueryAvailable,
+                   let sourceData = (try? Data(contentsOf: source)) ?? WQBridgeReadFile(source.path, 256 * 1024 * 1024, nil),
+                   WQBridgeWriteFile(target.path, sourceData, nil) {
+                    return
+                }
+                throw PatchPackageError.restoreFailed
             }
-            if !attributes.isEmpty {
-                try fileManager.setAttributes(attributes, ofItemAtPath: staging.path)
-            }
-        }
-        let handle = try FileHandle(forWritingTo: staging)
-        try handle.synchronize()
-        try handle.close()
-        guard rename(staging.path, target.path) == 0 else {
+        } catch let error as PatchPackageError {
+            throw error
+        } catch {
             if ExploitSupportPolicy.worseQueryAvailable,
-               let sourceData = try? Data(contentsOf: source),
+               let sourceData = (try? Data(contentsOf: source)) ?? WQBridgeReadFile(source.path, 256 * 1024 * 1024, nil),
                WQBridgeWriteFile(target.path, sourceData, nil) {
                 return
             }

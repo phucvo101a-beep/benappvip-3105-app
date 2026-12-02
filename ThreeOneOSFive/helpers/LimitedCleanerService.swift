@@ -43,14 +43,17 @@ enum LimitedCleanerService {
         containerURL: URL,
         rootValidator: ContainerRootValidator
     ) throws -> LimitedCleanerUsage {
-        try withValidatedRootDescriptor(containerURL, rootValidator: rootValidator) { rootDescriptor in
+        let root = containerURL.standardizedFileURL
+        return try withValidatedRootDescriptor(containerURL, rootValidator: rootValidator) { rootDescriptor in
             let cache = scanAllowedDirectory(
                 components: ["Library", "Caches"],
-                rootDescriptor: rootDescriptor
+                rootDescriptor: rootDescriptor,
+                rootURL: root
             )
             let temporary = scanAllowedDirectory(
                 components: ["tmp"],
-                rootDescriptor: rootDescriptor
+                rootDescriptor: rootDescriptor,
+                rootURL: root
             )
             return LimitedCleanerUsage(
                 cacheBytes: cache.bytes,
@@ -66,16 +69,19 @@ enum LimitedCleanerService {
     ) throws -> LimitedCleanerResult {
         let before = try scan(containerURL: containerURL, rootValidator: rootValidator)
         var removal = RemovalSummary()
+        let root = containerURL.standardizedFileURL
 
         try withValidatedRootDescriptor(containerURL, rootValidator: rootValidator) { rootDescriptor in
             for components in [["Library", "Caches"], ["tmp"]] {
+                let targetURL = components.reduce(root) { $0.appendingPathComponent($1, isDirectory: true) }
                 guard let directoryDescriptor = openDirectory(
                     components: components,
-                    relativeTo: rootDescriptor
+                    relativeTo: rootDescriptor,
+                    rootURL: root
                 ) else {
                     continue
                 }
-                removeDirectoryContents(directoryDescriptor, summary: &removal)
+                removeDirectoryContents(directoryDescriptor, at: targetURL, summary: &removal)
                 close(directoryDescriptor)
             }
         }
@@ -128,32 +134,53 @@ enum LimitedCleanerService {
 
     private static func scanAllowedDirectory(
         components: [String],
-        rootDescriptor: Int32
+        rootDescriptor: Int32,
+        rootURL: URL
     ) -> ScanSummary {
+        let directoryURL = components.reduce(rootURL) { $0.appendingPathComponent($1, isDirectory: true) }
         guard let directoryDescriptor = openDirectory(
             components: components,
-            relativeTo: rootDescriptor
+            relativeTo: rootDescriptor,
+            rootURL: rootURL
         ) else {
             return .empty
         }
         defer { close(directoryDescriptor) }
-        return scanDirectory(directoryDescriptor)
+        return scanDirectory(directoryDescriptor, at: directoryURL)
     }
 
     private static func openDirectory(
         components: [String],
-        relativeTo rootDescriptor: Int32
+        relativeTo rootDescriptor: Int32,
+        rootURL: URL
     ) -> Int32? {
         var currentDescriptor = dup(rootDescriptor)
+        var currentURL = rootURL
         guard currentDescriptor >= 0 else { return nil }
 
         for component in components {
-            let nextDescriptor = component.withCString {
+            currentURL = currentURL.appendingPathComponent(component, isDirectory: true)
+            if ExploitSupportPolicy.worseQueryAvailable {
+                _ = WQBridgeGrant(currentURL.path)
+            }
+            var nextDescriptor = component.withCString {
                 openat(
                     currentDescriptor,
                     $0,
                     O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
                 )
+            }
+            if nextDescriptor < 0,
+               (errno == EPERM || errno == EACCES),
+               ExploitSupportPolicy.worseQueryAvailable {
+                _ = WQBridgeGrantAncestors(currentURL.path)
+                nextDescriptor = component.withCString {
+                    openat(
+                        currentDescriptor,
+                        $0,
+                        O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+                    )
+                }
             }
             close(currentDescriptor)
             guard nextDescriptor >= 0 else { return nil }
@@ -162,7 +189,7 @@ enum LimitedCleanerService {
         return currentDescriptor
     }
 
-    private static func scanDirectory(_ directoryDescriptor: Int32) -> ScanSummary {
+    private static func scanDirectory(_ directoryDescriptor: Int32, at directoryURL: URL) -> ScanSummary {
         var result = ScanSummary.empty
         forEachEntry(in: directoryDescriptor) { name, information in
             switch information.st_mode & S_IFMT {
@@ -170,15 +197,28 @@ enum LimitedCleanerService {
                 result.bytes += max(0, Int64(information.st_size))
                 result.itemCount += 1
             case S_IFDIR:
-                let childDescriptor = name.withCString {
+                let childURL = directoryURL.appendingPathComponent(name, isDirectory: true)
+                var childDescriptor = name.withCString {
                     openat(
                         directoryDescriptor,
                         $0,
                         O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
                     )
                 }
+                if childDescriptor < 0,
+                   (errno == EPERM || errno == EACCES),
+                   ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(childURL.path)
+                    childDescriptor = name.withCString {
+                        openat(
+                            directoryDescriptor,
+                            $0,
+                            O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+                        )
+                    }
+                }
                 guard childDescriptor >= 0 else { return }
-                let nested = scanDirectory(childDescriptor)
+                let nested = scanDirectory(childDescriptor, at: childURL)
                 close(childDescriptor)
                 result.bytes += nested.bytes
                 result.itemCount += nested.itemCount
@@ -192,24 +232,49 @@ enum LimitedCleanerService {
 
     private static func removeDirectoryContents(
         _ directoryDescriptor: Int32,
+        at directoryURL: URL,
         summary: inout RemovalSummary
     ) {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrant(directoryURL.path)
+        }
         forEachEntry(in: directoryDescriptor) { name, information in
             switch information.st_mode & S_IFMT {
             case S_IFREG:
-                let result = name.withCString { unlinkat(directoryDescriptor, $0, 0) }
+                var result = name.withCString { unlinkat(directoryDescriptor, $0, 0) }
+                if result != 0,
+                   (errno == EPERM || errno == EACCES),
+                   ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(directoryURL.path)
+                    let fileURL = directoryURL.appendingPathComponent(name, isDirectory: false)
+                    _ = WQBridgeGrantAncestors(fileURL.path)
+                    result = name.withCString { unlinkat(directoryDescriptor, $0, 0) }
+                }
                 if result == 0 {
                     summary.removedItemCount += 1
                 } else if errno != ENOENT {
                     summary.failedItemCount += 1
                 }
             case S_IFDIR:
-                let childDescriptor = name.withCString {
+                let childURL = directoryURL.appendingPathComponent(name, isDirectory: true)
+                var childDescriptor = name.withCString {
                     openat(
                         directoryDescriptor,
                         $0,
                         O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
                     )
+                }
+                if childDescriptor < 0,
+                   (errno == EPERM || errno == EACCES),
+                   ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(childURL.path)
+                    childDescriptor = name.withCString {
+                        openat(
+                            directoryDescriptor,
+                            $0,
+                            O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+                        )
+                    }
                 }
                 guard childDescriptor >= 0 else {
                     if errno != ENOENT && errno != ELOOP {
@@ -217,11 +282,20 @@ enum LimitedCleanerService {
                     }
                     return
                 }
-                removeDirectoryContents(childDescriptor, summary: &summary)
+                removeDirectoryContents(childDescriptor, at: childURL, summary: &summary)
                 close(childDescriptor)
 
-                let result = name.withCString {
+                var result = name.withCString {
                     unlinkat(directoryDescriptor, $0, AT_REMOVEDIR)
+                }
+                if result != 0,
+                   (errno == EPERM || errno == EACCES),
+                   ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(directoryURL.path)
+                    _ = WQBridgeGrant(childURL.path)
+                    result = name.withCString {
+                        unlinkat(directoryDescriptor, $0, AT_REMOVEDIR)
+                    }
                 }
                 if result != 0,
                    errno != ENOENT,

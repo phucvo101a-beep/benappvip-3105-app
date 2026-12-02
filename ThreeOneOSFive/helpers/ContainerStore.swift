@@ -842,7 +842,15 @@ enum ContainerStore {
 
     static func listFiles(at path: String) -> [FileEntry] {
         let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(atPath: path) else {
+        var items = try? fm.contentsOfDirectory(atPath: path)
+        if items == nil, ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(path)
+            items = try? fm.contentsOfDirectory(atPath: path)
+            if items == nil {
+                items = WQBridgeListDirectory(path, nil)
+            }
+        }
+        guard let items else {
             log("listFiles: FAILED for \(path) errno=\(errno)")
             return []
         }
@@ -850,27 +858,45 @@ enum ContainerStore {
         for item in items {
             if item.hasPrefix(".") { continue }
             let full = (path as NSString).appendingPathComponent(item)
-            guard let attributes = try? fm.attributesOfItem(atPath: full) else { continue }
-            // Never expose symbolic links as folders/files in the browser: resolving a
-            // directory link could navigate outside the selected application container.
-            if let itemType = attributes[.type] as? FileAttributeType,
-               itemType == .typeSymbolicLink {
-                continue
-            }
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: full, isDirectory: &isDir) else { continue }
-            let size = isDir.boolValue
-                ? -1
-                : (attributes[.size] as? NSNumber)?.int64Value ?? 0
-            entries.append(
-                FileEntry(
-                    name: item,
-                    path: full,
-                    isDirectory: isDir.boolValue,
-                    size: size,
-                    modifiedAt: attributes[.modificationDate] as? Date
+            if let attributes = try? fm.attributesOfItem(atPath: full) {
+                // Never expose symbolic links as folders/files in the browser: resolving a
+                // directory link could navigate outside the selected application container.
+                if let itemType = attributes[.type] as? FileAttributeType,
+                   itemType == .typeSymbolicLink {
+                    continue
+                }
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: full, isDirectory: &isDir) else { continue }
+                let size = isDir.boolValue
+                    ? -1
+                    : (attributes[.size] as? NSNumber)?.int64Value ?? 0
+                entries.append(
+                    FileEntry(
+                        name: item,
+                        path: full,
+                        isDirectory: isDir.boolValue,
+                        size: size,
+                        modifiedAt: attributes[.modificationDate] as? Date
+                    )
                 )
-            )
+            } else if ExploitSupportPolicy.worseQueryAvailable {
+                var st = stat()
+                guard WQBridgeStatFile(full, &st) else { continue }
+                let mode = st.st_mode & S_IFMT
+                guard mode != S_IFLNK else { continue }
+                let isDirectory = (mode == S_IFDIR)
+                let size = isDirectory ? -1 : Int64(st.st_size)
+                let modifiedAt = Date(timeIntervalSince1970: TimeInterval(st.st_mtimespec.tv_sec))
+                entries.append(
+                    FileEntry(
+                        name: item,
+                        path: full,
+                        isDirectory: isDirectory,
+                        size: size,
+                        modifiedAt: modifiedAt
+                    )
+                )
+            }
         }
         return entries.sorted {
             if $0.isDirectory != $1.isDirectory { return $0.isDirectory }
@@ -879,7 +905,15 @@ enum ContainerStore {
     }
 
     static func readTextFile(at path: String, limit: Int = 200_000) -> String {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
+        var data = try? Data(contentsOf: URL(fileURLWithPath: path))
+        if data == nil, ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(path)
+            data = try? Data(contentsOf: URL(fileURLWithPath: path))
+            if data == nil {
+                data = WQBridgeReadFile(path, UInt(max(limit, 1) + 1), nil)
+            }
+        }
+        guard let data else {
             return "Unable to read file."
         }
         let truncated = data.prefix(limit)

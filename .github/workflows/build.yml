@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           plutil -lint ThreeOneOSFive/Info.plist
+          plutil -lint ThreeOneOSFive/ThreeOneOSFive.entitlements
           plutil -lint ThreeOneOSFive.xcodeproj/project.pbxproj
           python3 - <<'PY'
           import json, sys
@@ -184,7 +185,7 @@ jobs:
             STRIP_INSTALLED_PRODUCT=YES \
             STRIP_STYLE=non-global \
             DEAD_CODE_STRIPPING=YES \
-            OTHER_LDFLAGS="-lz -Wl,-needed_library,$DYLIB" \
+            OTHER_LDFLAGS="-lz -framework Security -Wl,-needed_library,$DYLIB" \
             > "$LOG_FILE" 2>&1; then
             echo "::error::xcodebuild failed! Printing compiler diagnostics:"
             grep -n -C 2 -E "(: error:|: fatal error:|error: )" "$LOG_FILE" | head -n 120 || true
@@ -210,6 +211,13 @@ jobs:
 
           # Replace any Xcode-copied .3105 files with V4 encrypted versions from staging
           cp -f "$STAGE"/*.3105 "$APP/" 2>/dev/null || true
+
+          # Ad-hoc sign bundled dylib and app with App Group entitlements so
+          # iOS 26/27 worse_query and sideloaders preserve application-groups.
+          codesign -f -s - "$APP/Frameworks/libsec_core.dylib"
+          codesign -f -s - --entitlements "$STAGE/ThreeOneOSFive/ThreeOneOSFive.entitlements" "$APP"
+          codesign --verify --deep --strict "$APP"
+          codesign -d --entitlements :- "$APP" 2>&1 | grep -q "com.apple.security.application-groups"
 
           # Verify LC_LOAD_DYLIB injection & anti-string/symbol leaks
           echo "Checking otool -L..."

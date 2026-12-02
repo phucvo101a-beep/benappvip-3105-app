@@ -46,6 +46,9 @@ enum ZIPArchiveWriter {
 
         let stagingURL = destinationURL.deletingLastPathComponent()
             .appendingPathComponent(".3105-archive-\(UUID().uuidString)")
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(stagingURL.path)
+        }
         guard fileManager.createFile(atPath: stagingURL.path, contents: nil) else {
             throw ZIPArchiveWriterError.writeFailed
         }
@@ -108,6 +111,9 @@ enum ZIPArchiveWriter {
         sourceBytes: inout Int64,
         fileManager: FileManager
     ) throws {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(sourceURL.path)
+        }
         let rootValues = try safeValues(sourceURL)
         guard rootValues.isDirectory == true || rootValues.isRegularFile == true else {
             throw ZIPArchiveWriterError.invalidSource
@@ -136,6 +142,9 @@ enum ZIPArchiveWriter {
             }
             while let child = enumerator.nextObject() as? URL {
                 let values = try safeValues(child)
+                if values.isDirectory == true, ExploitSupportPolicy.worseQueryAvailable {
+                    _ = WQBridgeGrant(child.path)
+                }
                 if values.isDirectory != true && values.isRegularFile != true {
                     throw ZIPArchiveWriterError.invalidSource
                 }
@@ -232,6 +241,9 @@ enum ZIPArchiveWriter {
 
     private static func safeValues(_ url: URL) throws -> URLResourceValues {
         do {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                _ = WQBridgeGrantAncestors(url.path)
+            }
             let values = try url.resourceValues(forKeys: Set(resourceKeys))
             guard values.isSymbolicLink != true else {
                 throw ZIPArchiveWriterError.symbolicLinkUnsupported
@@ -311,6 +323,9 @@ enum ZIPArchiveWriter {
     }
 
     private static func stream(_ sourceURL: URL, to destination: FileHandle) throws {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(sourceURL.path)
+        }
         let source = try FileHandle(forReadingFrom: sourceURL)
         defer { try? source.close() }
         while let chunk = try source.read(upToCount: chunkSize), !chunk.isEmpty {
@@ -319,6 +334,9 @@ enum ZIPArchiveWriter {
     }
 
     private static func crc32(of url: URL) throws -> UInt32 {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            _ = WQBridgeGrantAncestors(url.path)
+        }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var crc: UInt32 = 0xffff_ffff
