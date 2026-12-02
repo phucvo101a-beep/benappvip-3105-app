@@ -2066,6 +2066,43 @@ enum ProxyModCategory: String, CaseIterable, Identifiable {
     }
 }
 
+struct ProxyModOutfitSlot: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let value: String
+    let iconName: String
+}
+
+struct ProxyModOutfitPreview {
+    let assetName: String
+    let headline: String
+    let slots: [ProxyModOutfitSlot]
+
+    init(
+        assetName: String,
+        headline: String,
+        hair: String,
+        mask: String,
+        face: String,
+        top: String,
+        bottom: String,
+        shoes: String,
+        action: String
+    ) {
+        self.assetName = assetName
+        self.headline = headline
+        self.slots = [
+            ProxyModOutfitSlot(id: "hair", label: "Tóc", value: hair, iconName: "sparkles"),
+            ProxyModOutfitSlot(id: "mask", label: "Mặt nạ", value: mask, iconName: "theatermasks.fill"),
+            ProxyModOutfitSlot(id: "face", label: "Khuôn mặt", value: face, iconName: "face.smiling"),
+            ProxyModOutfitSlot(id: "top", label: "Áo", value: top, iconName: "tshirt.fill"),
+            ProxyModOutfitSlot(id: "bottom", label: "Quần", value: bottom, iconName: "figure.walk"),
+            ProxyModOutfitSlot(id: "shoes", label: "Giày", value: shoes, iconName: "shoeprints.fill"),
+            ProxyModOutfitSlot(id: "action", label: "Hành động", value: action, iconName: "bolt.fill")
+        ]
+    }
+}
+
 struct ProxyModPreset: Identifiable {
     let id: UUID
     let category: ProxyModCategory
@@ -2074,6 +2111,27 @@ struct ProxyModPreset: Identifiable {
     let iconName: String
     let subtitle: String
     let detailDescription: String
+    let outfitPreview: ProxyModOutfitPreview?
+
+    init(
+        id: UUID,
+        category: ProxyModCategory,
+        name: String,
+        fileName: String,
+        iconName: String,
+        subtitle: String,
+        detailDescription: String,
+        outfitPreview: ProxyModOutfitPreview? = nil
+    ) {
+        self.id = id
+        self.category = category
+        self.name = name
+        self.fileName = fileName
+        self.iconName = iconName
+        self.subtitle = subtitle
+        self.detailDescription = detailDescription
+        self.outfitPreview = outfitPreview
+    }
 
     static func presets(for category: ProxyModCategory) -> [ProxyModPreset] {
         presets.filter { $0.category == category }
@@ -2158,8 +2216,19 @@ struct ProxyModPreset: Identifiable {
             name: "MODSKIN 1",
             fileName: "MODSKIN FFVN PHUCVN (1).3105",
             iconName: "sparkles",
-            subtitle: "MODSKIN FFVN PHUCVN • Free Fire",
-            detailDescription: "Gói Mod Skin nhân vật & trang phục Free Fire • MODSKIN FFVN PHUCVN (Phiên bản 1)."
+            subtitle: "Đấu sĩ huyền thoại • Free Fire",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Đấu sĩ huyền thoại phối Lãng khách tím & Chiến thần dung nham.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_1",
+                headline: "Đấu sĩ huyền thoại",
+                hair: "Lãng khách tím",
+                mask: "Chiến thần dung nham",
+                face: "Xoá mặt",
+                top: "Đấu sĩ huyền thoại",
+                bottom: "Băng cướp đêm",
+                shoes: "Xoá chân",
+                action: "AWM"
+            )
         ),
         ProxyModPreset(
             id: UUID(uuidString: "4070AFA4-A4D2-4758-A7E6-6818FDCD0397") ?? UUID(),
@@ -2167,8 +2236,19 @@ struct ProxyModPreset: Identifiable {
             name: "MODSKIN 2",
             fileName: "MODSKIN FFVN PHUCVN (2).3105",
             iconName: "sparkles",
-            subtitle: "MODSKIN FFVN PHUCVN • Free Fire",
-            detailDescription: "Gói Mod Skin nhân vật & trang phục Free Fire • MODSKIN FFVN PHUCVN (Phiên bản 2)."
+            subtitle: "Cổ rùa đen • Free Fire",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Cổ rùa đen phối Lãng khách tím & Băng cướp đêm.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_2",
+                headline: "Cổ rùa đen",
+                hair: "Lãng khách tím",
+                mask: "Chiến thần dung nham",
+                face: "Xoá mặt",
+                top: "Cổ rùa đen",
+                bottom: "Băng cướp đêm",
+                shoes: "Xoá chân",
+                action: "AWM"
+            )
         ),
         ProxyModPreset(
             id: UUID(uuidString: "20FF58CB-D69C-4714-AAC9-23AC249D5A30") ?? UUID(),
@@ -2176,8 +2256,19 @@ struct ProxyModPreset: Identifiable {
             name: "MODSKIN 3",
             fileName: "MODSKIN FFVN PHUCVN (3).3105",
             iconName: "sparkles",
-            subtitle: "MODSKIN FFVN PHUCVN • Free Fire",
-            detailDescription: "Gói Mod Skin nhân vật & trang phục Free Fire • MODSKIN FFVN PHUCVN (Phiên bản 3)."
+            subtitle: "Đá bóng Đức • Free Fire",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Đá bóng Đức phối Thám hiểm hồng thiên & Bông gấu đỏ.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_3",
+                headline: "Đá bóng Đức",
+                hair: "Lãng khách tím",
+                mask: "Chiến thần dung nham",
+                face: "Xoá mặt",
+                top: "Đá bóng Đức",
+                bottom: "Thám hiểm hồng thiên",
+                shoes: "Bông gấu đỏ",
+                action: "AWM"
+            )
         ),
         ProxyModPreset(
             id: UUID(uuidString: "7E0CDA42-4019-4958-A15C-24DCE1751464") ?? UUID(),
@@ -2185,8 +2276,19 @@ struct ProxyModPreset: Identifiable {
             name: "MODSKIN 4",
             fileName: "MODSKIN FFVN PHUCVN (4).3105",
             iconName: "sparkles",
-            subtitle: "MODSKIN FFVN PHUCVN • Free Fire",
-            detailDescription: "Gói Mod Skin nhân vật & trang phục Free Fire • MODSKIN FFVN PHUCVN (Phiên bản 4)."
+            subtitle: "Da biker • Free Fire",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Da biker phối Chiến binh thỏ, Dép heo ú & Mặt nạ Chiến thần.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_4",
+                headline: "Da biker • Chiến binh thỏ",
+                hair: "Lãng khách tím",
+                mask: "Chiến thần",
+                face: "Mặc định (Alok)",
+                top: "Da biker",
+                bottom: "Chiến binh thỏ",
+                shoes: "Dép heo ú",
+                action: "AWM"
+            )
         ),
         ProxyModPreset(
             id: UUID(uuidString: "83E9E9A7-67AC-4D87-823D-3778D897551E") ?? UUID(),
@@ -2194,8 +2296,259 @@ struct ProxyModPreset: Identifiable {
             name: "MODSKIN 5",
             fileName: "MODSKIN FFVN PHUCVN (5).3105",
             iconName: "sparkles",
-            subtitle: "MODSKIN FFVN PHUCVN • Free Fire",
-            detailDescription: "Gói Mod Skin nhân vật & trang phục Free Fire • MODSKIN FFVN PHUCVN (Phiên bản 5)."
+            subtitle: "Thích khách kim long • Free Fire",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Thích khách kim long phối Lãng khách tím & Băng cướp đêm.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_5",
+                headline: "Thích khách kim long",
+                hair: "Lãng khách tím",
+                mask: "FFWC / FFWS 2025",
+                face: "Mặc định (Alok)",
+                top: "Thích khách kim long",
+                bottom: "Băng cướp đêm",
+                shoes: "Xoá chân",
+                action: "AWM"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "0A71E198-1556-44DE-8BAD-BA75E8BCEE26") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 6",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (8).3105",
+            iconName: "sparkles",
+            subtitle: "Quái nhân hư không Đen • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Quái nhân hư không Black phối Sứ giả ác ma & hiệu ứng Gia nhập chinh phục.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_6",
+                headline: "Quái nhân hư không Black",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Quái nhân hư không black",
+                bottom: "Quái nhân hư không black",
+                shoes: "Xoá chân",
+                action: "Gia nhập chinh phục"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "2C3DD07B-C506-41C5-9F61-7FEB5C7ECE0F") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 7",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (9).3105",
+            iconName: "sparkles",
+            subtitle: "Quái nhân hư không Xanh • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Quái nhân hư không Blue phối Sứ giả ác ma & hiệu ứng Gia nhập chinh phục.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_7",
+                headline: "Quái nhân hư không Blue",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Quái nhân hư không blue",
+                bottom: "Quái nhân hư không blue",
+                shoes: "Xoá chân",
+                action: "Gia nhập chinh phục"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "7E064670-4867-4633-984C-BDFA2ECB0638") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 8",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (10).3105",
+            iconName: "sparkles",
+            subtitle: "Quái nhân hư không Trắng • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Quái nhân hư không White phối Sứ giả ác ma & hiệu ứng Gia nhập chinh phục.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_8",
+                headline: "Quái nhân hư không White",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Quái nhân hư không white",
+                bottom: "Quái nhân hư không white",
+                shoes: "Xoá chân",
+                action: "Gia nhập chinh phục"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "F3D16303-DBF6-4C45-8CA2-8FCEB25C5F2E") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 9",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (11).3105",
+            iconName: "sparkles",
+            subtitle: "Quái nhân hư không • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Quái nhân hư không nguyên bản phối Sứ giả ác ma & Gia nhập chinh phục.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_9",
+                headline: "Quái nhân hư không",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Quái nhân hư không",
+                bottom: "Quái nhân hư không",
+                shoes: "Xoá chân",
+                action: "Gia nhập chinh phục"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "EA4C94C3-5138-43B9-BC0C-1224E51932AB") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 10",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (12).3105",
+            iconName: "sparkles",
+            subtitle: "Đá bóng Anh • Ác nhân bọ cạp",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Đá bóng Anh & Đồng phục Anh phối Lãng khách tím, kèm hành động Ác nhân bọ cạp.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_10",
+                headline: "Đá bóng Anh",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Đá bóng Anh",
+                bottom: "Đồng phục Anh",
+                shoes: "Xoá chân",
+                action: "Ác nhân bọ cạp"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "D56CDD0E-4977-4A76-9123-9BF615D6FF00") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 11",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (13).3105",
+            iconName: "sparkles",
+            subtitle: "Đá bóng Peru • Triệu hồi cuồng long",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Đá bóng Peru phối Đồng phục Anh & hành động Triệu hồi cuồng long.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_11",
+                headline: "Đá bóng Peru",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Đá bóng Peru",
+                bottom: "Đồng phục Anh",
+                shoes: "Xoá chân",
+                action: "Triệu hồi cuồng long"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "DE2D6B30-FF31-408C-A4ED-8291292880D1") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 12",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (14).3105",
+            iconName: "sparkles",
+            subtitle: "Ngủ thánh phồng • Angelic Neon",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Ngủ thánh phồng phối quần Angelic Neon & Triệu hồi cuồng long.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_12",
+                headline: "Ngủ thánh phồng • Angelic Neon",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Ngủ thánh phồng",
+                bottom: "Angelic Neon",
+                shoes: "Xoá chân",
+                action: "Triệu hồi cuồng long"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "925050B3-F553-4FF4-B873-14714C818F23") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 13",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (15).3105",
+            iconName: "sparkles",
+            subtitle: "Thủ lĩnh binh đoàn • Booyah phong cách",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Set Thủ lĩnh binh đoàn phối Băng cướp đêm & Booyah phong cách.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_13",
+                headline: "Thủ lĩnh binh đoàn",
+                hair: "Lãng khách tím",
+                mask: "Sứ giả ác ma",
+                face: "Tiệc cuồng loạn",
+                top: "Thủ lĩnh binh đoàn",
+                bottom: "Băng cướp đêm",
+                shoes: "Xoá chân",
+                action: "Booyah phong cách"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "C406BBD2-CCE4-41A7-BECA-B30E2D2FF4EF") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 14",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (16).3105",
+            iconName: "sparkles",
+            subtitle: "Người nhện Full Set • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Bộ giáp Người nhện nguyên bộ kèm hành động Vô lượng thời không.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_14",
+                headline: "Người nhện Full Set",
+                hair: "Người nhện full set",
+                mask: "Xoá nạ",
+                face: "Xoá mặt",
+                top: "Xoá áo",
+                bottom: "Xoá quần",
+                shoes: "Xoá chân",
+                action: "Vô lượng thời không"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "91809AB9-2E8D-410C-877F-97F4CCC45CA4") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 15",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (17).3105",
+            iconName: "sparkles",
+            subtitle: "Captain America Full Set • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Bộ giáp Captain America nguyên bộ kèm hành động Vô lượng thời không.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_15",
+                headline: "Captain America Full Set",
+                hair: "Captain America full set",
+                mask: "Xoá nạ",
+                face: "Xoá mặt",
+                top: "Xoá áo",
+                bottom: "Xoá quần",
+                shoes: "Xoá chân",
+                action: "Vô lượng thời không"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "904F273C-EE41-4D64-9DE8-1529C169C793") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 16",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (18).3105",
+            iconName: "sparkles",
+            subtitle: "Mordecai Full Set • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Bộ nhân vật Mordecai nguyên bộ kèm hành động Vô lượng thời không.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_16",
+                headline: "Mordecai Full Set",
+                hair: "Mordecai",
+                mask: "Mordecai",
+                face: "Xoá mặt",
+                top: "Xoá áo",
+                bottom: "Xoá quần",
+                shoes: "Xoá chân",
+                action: "Vô lượng thời không"
+            )
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "C9B1F6A4-8CF3-4953-BE76-417B3B67F14C") ?? UUID(),
+            category: .modskin,
+            name: "MODSKIN 17",
+            fileName: "ModSkin_Alok_FFVN_PhucVN (19).3105",
+            iconName: "sparkles",
+            subtitle: "Bushido cao cấp Full Set • Alok",
+            detailDescription: "Gói Mod Skin Alok Free Fire VN • Trọn bộ Bushido cao cấp phối Lãng khách tím & Vô lượng thời không.",
+            outfitPreview: ProxyModOutfitPreview(
+                assetName: "modskin_preview_17",
+                headline: "Bushido cao cấp Full Set",
+                hair: "Lãng khách tím",
+                mask: "Bushido cao cấp",
+                face: "Tiệc cuồng loạn",
+                top: "Bushido cao cấp",
+                bottom: "Bushido cao cấp",
+                shoes: "Bushido cao cấp",
+                action: "Vô lượng thời không"
+            )
         )
     ]
 
@@ -2265,6 +2618,7 @@ struct ProxyModPresetDetailView: View {
     @State private var showApplyConfirm = false
     @State private var showRestoreConfirm = false
     @State private var statusToggle = false
+    @State private var showOutfitZoom = false
 
     private var receipt: PatchTransactionReceipt? {
         DevicePatchService.latestReceipt(projectID: mod.id)
@@ -2429,6 +2783,23 @@ struct ProxyModPresetDetailView: View {
                     .foregroundStyle(AppTheme.subduedText)
             }
 
+            if let preview = mod.outfitPreview {
+                Section("XEM TRƯỚC BỘ ĐỒ") {
+                    ProxyModOutfitPreviewCard(
+                        modName: mod.name,
+                        preview: preview,
+                        accent: isMaintenance ? Color.orange : (isApplied ? AppTheme.success : AppTheme.accent),
+                        onTapPreview: {
+                            DevHaptics.light()
+                            showOutfitZoom = true
+                        }
+                    )
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+            }
+
             Section {
                 Color.clear
                     .frame(height: 85)
@@ -2477,6 +2848,11 @@ struct ProxyModPresetDetailView: View {
             Button("OK") {}
         } message: {
             Text(alertMessage)
+        }
+        .sheet(isPresented: $showOutfitZoom) {
+            if let preview = mod.outfitPreview {
+                ProxyModOutfitFullscreenSheet(modName: mod.name, preview: preview)
+            }
         }
     }
 
@@ -2578,5 +2954,215 @@ struct ProxyModPresetDetailView: View {
                 }
             }
         }
+    }
+}
+
+private struct ProxyModOutfitPreviewCard: View {
+    let modName: String
+    let preview: ProxyModOutfitPreview
+    let accent: Color
+    let onTapPreview: () -> Void
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8)
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Label("ALOK • PHỐI ĐỒ 3D", systemImage: "figure.stand")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(AppTheme.silverGlow)
+                Spacer()
+                Button(action: onTapPreview) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Phóng to")
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(accent.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Button(action: onTapPreview) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(DevUIStyle.recessedSlot)
+                    RadialGradient(
+                        colors: [
+                            accent.opacity(0.24),
+                            Color(red: 0.14, green: 0.18, blue: 0.28).opacity(0.20),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 12,
+                        endRadius: 165
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    VStack(spacing: 8) {
+                        Image(preview.assetName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 280)
+                            .shadow(color: .black.opacity(0.55), radius: 14, x: 0, y: 10)
+
+                        HStack(spacing: 6) {
+                            PulseLED(color: accent, size: 6)
+                            Text(preview.headline)
+                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.black.opacity(0.45), in: Capsule())
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 10)
+                }
+                .overlay(
+                    SpecularRimBorder(cornerRadius: 16, color: accent, topOpacity: 0.28, midOpacity: 0.08, bottomOpacity: 0.02)
+                )
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("CHI TIẾT TRANG BỊ • \(modName)")
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(AppTheme.subduedText)
+                    .tracking(0.6)
+
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(preview.slots) { slot in
+                        outfitSlotRow(slot)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(DevUIStyle.cardBase)
+        )
+        .overlay(
+            SpecularRimBorder(cornerRadius: 18)
+        )
+    }
+
+    private func outfitSlotRow(_ slot: ProxyModOutfitSlot) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: slot.iconName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(accent)
+                .frame(width: 22, height: 22)
+                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(slot.label)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(AppTheme.subduedText)
+                Text(slot.value)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(DevUIStyle.recessedSlot)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(AppTheme.hairline, lineWidth: 0.7)
+        )
+    }
+}
+
+private struct ProxyModOutfitFullscreenSheet: View {
+    let modName: String
+    let preview: ProxyModOutfitPreview
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var scale: CGFloat = 1.0
+    @State private var steadyScale: CGFloat = 1.0
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                DevUIStyle.canvas.ignoresSafeArea()
+                RadialGradient(
+                    colors: [
+                        Color(red: 0.18, green: 0.24, blue: 0.36).opacity(0.35),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 20,
+                    endRadius: 340
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 14) {
+                    Spacer(minLength: 4)
+                    Image(preview.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(scale)
+                        .gesture(
+                            MagnificationGesture()
+                                .onChanged { val in
+                                    scale = min(max(steadyScale * val, 1.0), 3.2)
+                                }
+                                .onEnded { _ in
+                                    steadyScale = scale
+                                }
+                        )
+                        .onTapGesture(count: 2) {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                                if scale > 1.05 {
+                                    scale = 1.0
+                                    steadyScale = 1.0
+                                } else {
+                                    scale = 2.0
+                                    steadyScale = 2.0
+                                }
+                            }
+                        }
+                    Spacer(minLength: 4)
+                    VStack(spacing: 4) {
+                        Text(preview.headline)
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text("Chạm đúp hoặc dùng 2 ngón để phóng to / thu nhỏ bộ đồ")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.subduedText)
+                    }
+                    .padding(.bottom, 16)
+                }
+                .padding(.horizontal, 16)
+            }
+            .navigationTitle(modName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Đóng") {
+                        dismiss()
+                    }
+                    .foregroundStyle(.white)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }

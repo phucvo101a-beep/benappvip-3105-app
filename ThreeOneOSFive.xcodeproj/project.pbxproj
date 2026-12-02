@@ -92,6 +92,18 @@
 		3105P111 /* MODSKIN FFVN PHUCVN (3).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P011; };
 		3105P112 /* MODSKIN FFVN PHUCVN (4).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P012; };
 		3105P113 /* MODSKIN FFVN PHUCVN (5).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P013; };
+		3105P114 /* ModSkin_Alok_FFVN_PhucVN (8).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P014; };
+		3105P115 /* ModSkin_Alok_FFVN_PhucVN (9).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P015; };
+		3105P116 /* ModSkin_Alok_FFVN_PhucVN (10).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P016; };
+		3105P117 /* ModSkin_Alok_FFVN_PhucVN (11).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P017; };
+		3105P118 /* ModSkin_Alok_FFVN_PhucVN (12).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P018; };
+		3105P119 /* ModSkin_Alok_FFVN_PhucVN (13).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P019; };
+		3105P120 /* ModSkin_Alok_FFVN_PhucVN (14).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P020; };
+		3105P121 /* ModSkin_Alok_FFVN_PhucVN (15).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P021; };
+		3105P122 /* ModSkin_Alok_FFVN_PhucVN (16).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P022; };
+		3105P123 /* ModSkin_Alok_FFVN_PhucVN (17).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P023; };
+		3105P124 /* ModSkin_Alok_FFVN_PhucVN (18).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P024; };
+		3105P125 /* ModSkin_Alok_FFVN_PhucVN (19).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P025; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -119,6 +131,18 @@
 		3105P011 /* MODSKIN FFVN PHUCVN (3).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MODSKIN FFVN PHUCVN (3).3105"; sourceTree = "<group>"; };
 		3105P012 /* MODSKIN FFVN PHUCVN (4).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MODSKIN FFVN PHUCVN (4).3105"; sourceTree = "<group>"; };
 		3105P013 /* MODSKIN FFVN PHUCVN (5).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MODSKIN FFVN PHUCVN (5).3105"; sourceTree = "<group>"; };
+		3105P014 /* ModSkin_Alok_FFVN_PhucVN (8).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (8).3105"; sourceTree = "<group>"; };
+		3105P015 /* ModSkin_Alok_FFVN_PhucVN (9).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (9).3105"; sourceTree = "<group>"; };
+		3105P016 /* ModSkin_Alok_FFVN_PhucVN (10).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (10).3105"; sourceTree = "<group>"; };
+		3105P017 /* ModSkin_Alok_FFVN_PhucVN (11).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (11).3105"; sourceTree = "<group>"; };
+		3105P018 /* ModSkin_Alok_FFVN_PhucVN (12).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (12).3105"; sourceTree = "<group>"; };
+		3105P019 /* ModSkin_Alok_FFVN_PhucVN (13).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (13).3105"; sourceTree = "<group>"; };
+		3105P020 /* ModSkin_Alok_FFVN_PhucVN (14).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (14).3105"; sourceTree = "<group>"; };
+		3105P021 /* ModSkin_Alok_FFVN_PhucVN (15).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (15).3105"; sourceTree = "<group>"; };
+		3105P022 /* ModSkin_Alok_FFVN_PhucVN (16).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (16).3105"; sourceTree = "<group>"; };
+		3105P023 /* ModSkin_Alok_FFVN_PhucVN (17).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (17).3105"; sourceTree = "<group>"; };
+		3105P024 /* ModSkin_Alok_FFVN_PhucVN (18).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (18).3105"; sourceTree = "<group>"; };
+		3105P025 /* ModSkin_Alok_FFVN_PhucVN (19).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (19).3105"; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
 		3105A041 /* mcm_bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mcm_bridge.h; sourceTree = "<group>"; };
 		3105A050 /* ThreeOneOSFive-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ThreeOneOSFive-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -251,6 +275,18 @@
 				3105P011 /* MODSKIN FFVN PHUCVN (3).3105 */,
 				3105P012 /* MODSKIN FFVN PHUCVN (4).3105 */,
 				3105P013 /* MODSKIN FFVN PHUCVN (5).3105 */,
+				3105P014 /* ModSkin_Alok_FFVN_PhucVN (8).3105 */,
+				3105P015 /* ModSkin_Alok_FFVN_PhucVN (9).3105 */,
+				3105P016 /* ModSkin_Alok_FFVN_PhucVN (10).3105 */,
+				3105P017 /* ModSkin_Alok_FFVN_PhucVN (11).3105 */,
+				3105P018 /* ModSkin_Alok_FFVN_PhucVN (12).3105 */,
+				3105P019 /* ModSkin_Alok_FFVN_PhucVN (13).3105 */,
+				3105P020 /* ModSkin_Alok_FFVN_PhucVN (14).3105 */,
+				3105P021 /* ModSkin_Alok_FFVN_PhucVN (15).3105 */,
+				3105P022 /* ModSkin_Alok_FFVN_PhucVN (16).3105 */,
+				3105P023 /* ModSkin_Alok_FFVN_PhucVN (17).3105 */,
+				3105P024 /* ModSkin_Alok_FFVN_PhucVN (18).3105 */,
+				3105P025 /* ModSkin_Alok_FFVN_PhucVN (19).3105 */,
 			);
 			path = ThreeOneOSFive;
 			sourceTree = "<group>";
@@ -454,6 +490,18 @@
 				3105P111,
 				3105P112,
 				3105P113,
+				3105P114,
+				3105P115,
+				3105P116,
+				3105P117,
+				3105P118,
+				3105P119,
+				3105P120,
+				3105P121,
+				3105P122,
+				3105P123,
+				3105P124,
+				3105P125,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

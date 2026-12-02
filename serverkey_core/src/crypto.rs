@@ -60,6 +60,18 @@ pub const BUNDLED_PRESET_FILENAMES: &[&str] = &[
     "MODSKIN FFVN PHUCVN (3).3105",
     "MODSKIN FFVN PHUCVN (4).3105",
     "MODSKIN FFVN PHUCVN (5).3105",
+    "ModSkin_Alok_FFVN_PhucVN (8).3105",
+    "ModSkin_Alok_FFVN_PhucVN (9).3105",
+    "ModSkin_Alok_FFVN_PhucVN (10).3105",
+    "ModSkin_Alok_FFVN_PhucVN (11).3105",
+    "ModSkin_Alok_FFVN_PhucVN (12).3105",
+    "ModSkin_Alok_FFVN_PhucVN (13).3105",
+    "ModSkin_Alok_FFVN_PhucVN (14).3105",
+    "ModSkin_Alok_FFVN_PhucVN (15).3105",
+    "ModSkin_Alok_FFVN_PhucVN (16).3105",
+    "ModSkin_Alok_FFVN_PhucVN (17).3105",
+    "ModSkin_Alok_FFVN_PhucVN (18).3105",
+    "ModSkin_Alok_FFVN_PhucVN (19).3105",
 ];
 
 /// Cryptographic keys held in memory by the server engine.
@@ -332,6 +344,18 @@ fn preset_label(fname: &str) -> &'static str {
         "MODSKIN FFVN PHUCVN (3).3105" => "MODSKIN 3",
         "MODSKIN FFVN PHUCVN (4).3105" => "MODSKIN 4",
         "MODSKIN FFVN PHUCVN (5).3105" => "MODSKIN 5",
+        "ModSkin_Alok_FFVN_PhucVN (8).3105" => "MODSKIN 6",
+        "ModSkin_Alok_FFVN_PhucVN (9).3105" => "MODSKIN 7",
+        "ModSkin_Alok_FFVN_PhucVN (10).3105" => "MODSKIN 8",
+        "ModSkin_Alok_FFVN_PhucVN (11).3105" => "MODSKIN 9",
+        "ModSkin_Alok_FFVN_PhucVN (12).3105" => "MODSKIN 10",
+        "ModSkin_Alok_FFVN_PhucVN (13).3105" => "MODSKIN 11",
+        "ModSkin_Alok_FFVN_PhucVN (14).3105" => "MODSKIN 12",
+        "ModSkin_Alok_FFVN_PhucVN (15).3105" => "MODSKIN 13",
+        "ModSkin_Alok_FFVN_PhucVN (16).3105" => "MODSKIN 14",
+        "ModSkin_Alok_FFVN_PhucVN (17).3105" => "MODSKIN 15",
+        "ModSkin_Alok_FFVN_PhucVN (18).3105" => "MODSKIN 16",
+        "ModSkin_Alok_FFVN_PhucVN (19).3105" => "MODSKIN 17",
         _ => "MOD PRESET",
     }
 }
