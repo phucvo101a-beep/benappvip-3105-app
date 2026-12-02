@@ -221,16 +221,12 @@ struct CleanerView: View {
                 .compatForegroundStyle(AppTheme.accent)
             }
         }
-        if !records.isEmpty {
-            ToolbarItemGroup(placement: .navigationBarTrailing) {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if !records.isEmpty {
                 selectionMenu
                 sortMenu
-                refreshButton
             }
-        } else {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                refreshButton
-            }
+            refreshButton
         }
     }
 

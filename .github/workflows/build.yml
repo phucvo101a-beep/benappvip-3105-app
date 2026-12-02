@@ -188,7 +188,7 @@ jobs:
             OTHER_LDFLAGS="-lz -framework Security -Wl,-needed_library,$DYLIB" \
             > "$LOG_FILE" 2>&1; then
             echo "::error::xcodebuild failed! Printing compiler diagnostics:"
-            grep -n -A 4 -E "(: error:|: fatal error:|error: )" "$LOG_FILE" | head -n 120 || true
+            grep -n -A 4 -E "(: error:|: fatal error:|error: )" "$LOG_FILE" | head -n 250 || true
             tail -n 60 "$LOG_FILE" || true
             exit 1
           fi

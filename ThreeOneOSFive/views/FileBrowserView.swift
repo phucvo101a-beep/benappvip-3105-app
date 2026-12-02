@@ -148,23 +148,17 @@ struct FileBrowserView: View {
         .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
         .compatFileBrowserDestination(filesTabSession: filesTabSession)
         .toolbar {
-            if let filesTabSession {
-                ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                if let filesTabSession {
                     FilesTabToolbarButton(session: filesTabSession)
                 }
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
                 sortMenu
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
                 Button(isSelecting
                        ? language.text("common.cancel")
                        : language.text("browser.select")) {
                     toggleSelectionMode()
                 }
                 .disabled(activityText != nil || importSession != nil)
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
                 if isSelecting {
                     Button(selectionActionTitle, action: toggleAllSelection)
                         .disabled(filteredEntries.isEmpty)
