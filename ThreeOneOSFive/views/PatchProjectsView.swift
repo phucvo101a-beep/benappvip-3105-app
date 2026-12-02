@@ -567,8 +567,8 @@ struct PatchProjectsView: View {
         }
         .padding(3)
         .compatBackground(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(DevUIStyle.recessedSlot)
+            DevUIStyle.recessedSlot,
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
         )
         .compatOverlay {
             SpecularRimBorder(cornerRadius: 12, topOpacity: 0.10, midOpacity: 0.04, bottomOpacity: 0.02)
