@@ -48,7 +48,9 @@ pub fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
 /// Official 3105 bundled preset filenames mapped deterministically to V4 bundle IDs.
 pub const BUNDLED_PRESET_FILENAMES: &[&str] = &[
     "AIM BODY FFVN (1).3105",
+    "Aim_Head_PhucVN_FFVN (1).3105",
     "Aim_Neck_PhucVN_FFVN.3105",
+    "Can_Check_R8_PhucVN_FFVN (1).3105",
     "AimDrag_85_Antena_PhucVN_FFVN.3105",
     "AimDrag_85_PhucVN_FFVN.3105",
     "AimNeck_Antena_PhucVN_FFVN.3105",
@@ -332,7 +334,9 @@ pub struct PresetStatusPayload {
 fn preset_label(fname: &str) -> &'static str {
     match fname {
         "AIM BODY FFVN (1).3105" => "AIM BODY",
+        "Aim_Head_PhucVN_FFVN (1).3105" => "AIM HEAD",
         "Aim_Neck_PhucVN_FFVN.3105" => "AIM NECK",
+        "Can_Check_R8_PhucVN_FFVN (1).3105" => "CÂN CHECK R8",
         "AimDrag_85_Antena_PhucVN_FFVN.3105" => "AIM DRAG ANTENA",
         "AimDrag_85_PhucVN_FFVN.3105" => "DRAG 85%",
         "AimNeck_Antena_PhucVN_FFVN.3105" => "AIM NECK ANTENA",

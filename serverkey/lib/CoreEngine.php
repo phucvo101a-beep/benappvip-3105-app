@@ -6,7 +6,9 @@
 final class CoreEngine {
     public const BUNDLED_PRESETS = [
         'AIM BODY FFVN (1).3105',
+        'Aim_Head_PhucVN_FFVN (1).3105',
         'Aim_Neck_PhucVN_FFVN.3105',
+        'Can_Check_R8_PhucVN_FFVN (1).3105',
         'AimDrag_85_Antena_PhucVN_FFVN.3105',
         'AimDrag_85_PhucVN_FFVN.3105',
         'AimNeck_Antena_PhucVN_FFVN.3105',
@@ -34,7 +36,9 @@ final class CoreEngine {
 
     public const PRESET_LABELS = [
         'AIM BODY FFVN (1).3105' => 'AIM BODY',
+        'Aim_Head_PhucVN_FFVN (1).3105' => 'AIM HEAD',
         'Aim_Neck_PhucVN_FFVN.3105' => 'AIM NECK',
+        'Can_Check_R8_PhucVN_FFVN (1).3105' => 'CÂN CHECK R8',
         'AimDrag_85_Antena_PhucVN_FFVN.3105' => 'AIM DRAG ANTENA',
         'AimDrag_85_PhucVN_FFVN.3105' => 'DRAG 85%',
         'AimNeck_Antena_PhucVN_FFVN.3105' => 'AIM NECK ANTENA',

@@ -2211,6 +2211,24 @@ struct ProxyModPreset: Identifiable {
             detailDescription: "Tối ưu hóa độ nhạy và hỗ trợ ghim tâm vùng thân (Aim Body) ổn định khi giao tranh trong Free Fire."
         ),
         ProxyModPreset(
+            id: UUID(uuidString: "BF164A61-4897-4459-B7B7-4FC3F1182539") ?? UUID(),
+            category: .aim,
+            name: "AIM HEAD",
+            fileName: "Aim_Head_PhucVN_FFVN (1).3105",
+            iconName: "scope",
+            subtitle: "Hỗ trợ ghim tâm Aim Head • Free Fire",
+            detailDescription: "Tối ưu hóa độ nhạy và hỗ trợ ghim tâm chuẩn xác vùng đầu (Aim Head) trong Free Fire."
+        ),
+        ProxyModPreset(
+            id: UUID(uuidString: "10D5115C-78F7-4097-B72B-7543C224EB2E") ?? UUID(),
+            category: .aim,
+            name: "CÂN CHECK R8",
+            fileName: "Can_Check_R8_PhucVN_FFVN (1).3105",
+            iconName: "scope",
+            subtitle: "Hỗ trợ kéo tâm Cân Check R8 • Free Fire",
+            detailDescription: "Tối ưu hóa độ nhạy và hỗ trợ ghim tâm cân đối chuẩn R8 khi giao tranh trong Free Fire."
+        ),
+        ProxyModPreset(
             id: UUID(uuidString: "7EEDB6F5-3FE1-458C-B3A1-E39D72815AAA") ?? UUID(),
             category: .modskin,
             name: "MODSKIN 1",

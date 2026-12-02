@@ -104,6 +104,8 @@
 		3105P123 /* ModSkin_Alok_FFVN_PhucVN (17).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P023; };
 		3105P124 /* ModSkin_Alok_FFVN_PhucVN (18).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P024; };
 		3105P125 /* ModSkin_Alok_FFVN_PhucVN (19).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P025; };
+		3105P126 /* Aim_Head_PhucVN_FFVN (1).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P026; };
+		3105P127 /* Can_Check_R8_PhucVN_FFVN (1).3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105P027; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -143,6 +145,8 @@
 		3105P023 /* ModSkin_Alok_FFVN_PhucVN (17).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (17).3105"; sourceTree = "<group>"; };
 		3105P024 /* ModSkin_Alok_FFVN_PhucVN (18).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (18).3105"; sourceTree = "<group>"; };
 		3105P025 /* ModSkin_Alok_FFVN_PhucVN (19).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ModSkin_Alok_FFVN_PhucVN (19).3105"; sourceTree = "<group>"; };
+		3105P026 /* Aim_Head_PhucVN_FFVN (1).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Aim_Head_PhucVN_FFVN (1).3105"; sourceTree = "<group>"; };
+		3105P027 /* Can_Check_R8_PhucVN_FFVN (1).3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Can_Check_R8_PhucVN_FFVN (1).3105"; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
 		3105A041 /* mcm_bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mcm_bridge.h; sourceTree = "<group>"; };
 		3105A050 /* ThreeOneOSFive-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ThreeOneOSFive-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -287,6 +291,8 @@
 				3105P023 /* ModSkin_Alok_FFVN_PhucVN (17).3105 */,
 				3105P024 /* ModSkin_Alok_FFVN_PhucVN (18).3105 */,
 				3105P025 /* ModSkin_Alok_FFVN_PhucVN (19).3105 */,
+				3105P026 /* Aim_Head_PhucVN_FFVN (1).3105 */,
+				3105P027 /* Can_Check_R8_PhucVN_FFVN (1).3105 */,
 			);
 			path = ThreeOneOSFive;
 			sourceTree = "<group>";
@@ -502,6 +508,8 @@
 				3105P123,
 				3105P124,
 				3105P125,
+				3105P126,
+				3105P127,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
