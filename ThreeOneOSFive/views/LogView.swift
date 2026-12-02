@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LogView: View {
     @ObservedObject var appLog = AppLog.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var language
     @State private var copied = false
@@ -18,18 +18,18 @@ struct LogView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Group {
                 if appLog.entries.isEmpty {
                     VStack(spacing: 14) {
-                        Image(systemName: "apple.terminal")
+                        Image(systemName: CompatSymbol.resolve("apple.terminal"))
                             .font(.system(size: AppTheme.emptyIconSize, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .compatForegroundStyle(Color.secondary)
                         Text(language.text("logs.empty_title"))
                             .font(.title3.bold())
                         Text(language.text("logs.empty_message"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .compatForegroundStyle(Color.secondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -43,8 +43,8 @@ struct LogView: View {
                                     VStack(spacing: 0) {
                                         Text(entry)
                                             .font(.system(.caption, design: .monospaced))
-                                            .foregroundStyle(.primary)
-                                            .textSelection(.enabled)
+                                            .compatForegroundStyle(Color.primary)
+                                            .compatTextSelectionEnabled()
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                             .padding(.vertical, 11)
 
@@ -57,11 +57,11 @@ struct LogView: View {
                                 }
                             }
                             .padding(AppTheme.pageInset)
-                            .background(
+                            .compatBackground(
                                 AppTheme.consoleBackground,
                                 in: RoundedRectangle(cornerRadius: 22, style: .continuous)
                             )
-                            .overlay {
+                            .compatOverlay {
                                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                                     .strokeBorder(AppTheme.hairline, lineWidth: 1)
                             }
@@ -83,10 +83,10 @@ struct LogView: View {
             .background(AppPageBackground())
             .navigationTitle(language.text("logs.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.pageBackground.opacity(0.94), for: .navigationBar)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.94))
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(language.text("logs.clear"), role: .destructive) { appLog.entries.removeAll() }
+                    CompatRoleButton(language.text("logs.clear"), role: .destructive) { appLog.entries.removeAll() }
                         .disabled(appLog.entries.isEmpty)
                 }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -100,14 +100,14 @@ struct LogView: View {
                     .disabled(appLog.entries.isEmpty)
                     .accessibilityLabel(language.text("logs.copy"))
 
-                    ShareLink(item: shareText) {
+                    CompatShareTextButton(text: shareText) {
                         Image(systemName: "square.and.arrow.up")
                     }
                     .disabled(appLog.entries.isEmpty)
                     .accessibilityLabel(language.text("logs.share"))
 
-                    Button(language.text("common.done")) { dismiss() }
-                        .fontWeight(.semibold)
+                    Button(language.text("common.done")) { presentationMode.wrappedValue.dismiss() }
+                        .font(.system(size: 16, weight: .semibold))
                 }
             }
         }

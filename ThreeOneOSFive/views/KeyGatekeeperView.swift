@@ -451,15 +451,15 @@ struct SecurityCheckingView: View {
             VStack(spacing: 18) {
                 AppLogo(size: 76)
                 ProgressView()
-                    .tint(AppTheme.accent)
+                    .compatProgressTint(AppTheme.accent)
                     .scaleEffect(1.2)
                 Text("ĐANG KIỂM TRA BẢO MẬT")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .tracking(1.3)
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 Text(message)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
 
@@ -470,19 +470,19 @@ struct SecurityCheckingView: View {
                         Text("Thời gian chờ: \(elapsedSeconds)s / 12s")
                             .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                     }
-                    .foregroundStyle(AppTheme.accentSoft.opacity(0.9))
+                    .compatForegroundStyle(AppTheme.accentSoft.opacity(0.9))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.06), in: Capsule())
+                    .compatBackground(Color.white.opacity(0.06), in: Capsule())
 
                     if elapsedSeconds >= 3, let onRetry {
                         Button(action: onRetry) {
                             Label("Thử lại kết nối", systemImage: "arrow.clockwise")
                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .compatForegroundStyle(Color.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 8)
-                                .background(Color.white.opacity(0.12), in: Capsule())
+                                .compatBackground(Color.white.opacity(0.12), in: Capsule())
                         }
                         .transition(.opacity)
                     }
@@ -515,37 +515,37 @@ struct SecurityLockoutView: View {
                     Circle()
                         .fill(accentColor.opacity(0.16))
                         .frame(width: 96, height: 96)
-                    Image(systemName: iconName)
+                    Image(systemName: CompatSymbol.resolve(iconName))
                         .font(.system(size: 42, weight: .bold))
-                        .foregroundStyle(accentColor)
+                        .compatForegroundStyle(accentColor)
                 }
 
                 Text(titleText)
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .multilineTextAlignment(.center)
 
                 Text(bodyText)
                     .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 28)
 
                 if case .deviceBanned(_, let hwid) = mode, !hwid.isEmpty {
                     Text("HWID: \(hwid)")
                         .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .compatForegroundStyle(Color.white.opacity(0.75))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .padding(.horizontal, 28)
-                        .textSelection(.enabled)
+                        .compatTextSelectionEnabled()
                 }
 
                 if case .forceUpdate(let minV, let latV, let urlStr, _) = mode {
                     VStack(spacing: 10) {
                         Text("Yêu cầu tối thiểu: v\(minV) · Bản mới nhất: v\(latV)")
                             .font(.system(size: 11.5, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
 
                         if let url = URL(string: urlStr), !urlStr.isEmpty {
                             Button {
@@ -556,10 +556,10 @@ struct SecurityLockoutView: View {
                                     Text("TẢI PHIÊN BẢN MỚI NGAY")
                                 }
                                 .font(.system(size: 14, weight: .heavy, design: .rounded))
-                                .foregroundStyle(AppTheme.pageBackground)
+                                .compatForegroundStyle(AppTheme.pageBackground)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
-                                .background(
+                                .compatBackground(
                                     LinearGradient(colors: [AppTheme.accent, AppTheme.accentDeep], startPoint: .leading, endPoint: .trailing),
                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 )
@@ -575,10 +575,10 @@ struct SecurityLockoutView: View {
                         Text("Kiểm tra lại kết nối")
                     }
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 11)
-                    .background(Color.white.opacity(0.1), in: Capsule())
+                    .compatBackground(Color.white.opacity(0.1), in: Capsule())
                 }
                 Spacer()
             }
@@ -644,27 +644,27 @@ struct KeyGatekeeperView: View {
                             .shadow(color: AppTheme.accent.opacity(0.35), radius: 22, y: 8)
                         Text(AppBrand.name)
                             .font(.system(size: 26, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                         Text("BẢO MẬT ĐA LỚP · XÁC THỰC BẢN QUYỀN V3")
                             .font(.system(size: 10, weight: .heavy, design: .rounded))
                             .tracking(1.6)
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
                         Text("NHẬP MÃ KEY KÍCH HOẠT")
                             .font(.system(size: 11, weight: .heavy, design: .rounded))
                             .tracking(0.8)
-                            .foregroundStyle(AppTheme.subduedText)
+                            .compatForegroundStyle(AppTheme.subduedText)
 
                         HStack(spacing: 10) {
                             Image(systemName: "key.fill")
-                                .foregroundStyle(AppTheme.accent)
+                                .compatForegroundStyle(AppTheme.accent)
                             TextField("PHUCVN-XXXX-XXXX-XXXX", text: $inputKey)
-                                .textInputAutocapitalization(.characters)
-                                .autocorrectionDisabled(true)
+                                .compatTextInputAutocapitalization(.characters)
+                                .compatAutocorrectionDisabled(true)
                                 .font(.system(size: 14, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.white)
+                                .compatForegroundStyle(Color.white)
 
                             Button {
                                 DevHaptics.light()
@@ -676,26 +676,26 @@ struct KeyGatekeeperView: View {
                                     .font(.system(size: 11.5, weight: .bold, design: .rounded))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(AppTheme.accent.opacity(0.16), in: Capsule())
-                                    .foregroundStyle(AppTheme.accentSoft)
+                                    .compatBackground(AppTheme.accent.opacity(0.16), in: Capsule())
+                                    .compatForegroundStyle(AppTheme.accentSoft)
                             }
                             .buttonStyle(TactileButtonStyle(cornerRadius: 14, showRimHighlight: false))
                         }
                         .padding(14)
-                        .background(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .compatBackground(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(SpecularRimBorder(cornerRadius: 12))
 
                         if let err = keyAuth.errorMessage {
                             HStack(spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(AppTheme.danger)
+                                    .compatForegroundStyle(AppTheme.danger)
                                 Text(err)
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(AppTheme.danger)
+                                    .compatForegroundStyle(AppTheme.danger)
                             }
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            .compatBackground(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                         }
 
                         Button {
@@ -704,17 +704,17 @@ struct KeyGatekeeperView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 if keyAuth.isVerifying {
-                                    ProgressView().tint(AppTheme.pageBackground)
+                                    ProgressView().compatProgressTint(AppTheme.pageBackground)
                                 } else {
                                     Image(systemName: "checkmark.shield.fill")
                                 }
                                 Text(keyAuth.isVerifying ? "ĐANG MÃ HÓA & XÁC THỰC..." : "KÍCH HOẠT BẢN QUYỀN")
                             }
                             .font(.system(size: 14, weight: .heavy, design: .rounded))
-                            .foregroundStyle(AppTheme.pageBackground)
+                            .compatForegroundStyle(AppTheme.pageBackground)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(
+                            .compatBackground(
                                 LinearGradient(colors: [AppTheme.accent, AppTheme.accentDeep], startPoint: .leading, endPoint: .trailing),
                                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                             )
@@ -728,7 +728,7 @@ struct KeyGatekeeperView: View {
                             } label: {
                                 Label("Kiểm tra lại kết nối máy chủ", systemImage: "arrow.clockwise")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                                    .foregroundStyle(AppTheme.accentSoft)
+                                    .compatForegroundStyle(AppTheme.accentSoft)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 8)
                             }
@@ -736,14 +736,14 @@ struct KeyGatekeeperView: View {
                         }
                     }
                     .padding(16)
-                    .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay { SpecularRimBorder(cornerRadius: 20) }
+                    .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("MÃ THIẾT BỊ (DEVICE FINGERPRINT)")
                                 .font(.system(size: 10, weight: .heavy, design: .rounded))
-                                .foregroundStyle(AppTheme.subduedText)
+                                .compatForegroundStyle(AppTheme.subduedText)
                             Spacer()
                             Button {
                                 DevHaptics.light()
@@ -753,19 +753,19 @@ struct KeyGatekeeperView: View {
                             } label: {
                                 Text(showCopiedHWID ? "Đã chép!" : "Sao chép")
                                     .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(AppTheme.accent)
+                                    .compatForegroundStyle(AppTheme.accent)
                             }
                             .buttonStyle(TactileButtonStyle(cornerRadius: 8, showRimHighlight: false))
                         }
                         Text(keyAuth.deviceHWID)
                             .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.85))
+                            .compatForegroundStyle(Color.white.opacity(0.85))
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                     .padding(14)
-                    .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay { SpecularRimBorder(cornerRadius: 20) }
+                    .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20))
+                    .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
 
                     Spacer(minLength: 32)
                 }
@@ -783,27 +783,27 @@ struct KeyGatekeeperView: View {
 
 struct KeyLicenseDetailView: View {
     @ObservedObject var keyAuth = KeyAuthManager.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
-                Section("Thông tin bản quyền") {
-                    LabeledContent("Mã Key", value: keyAuth.currentKey)
-                    LabeledContent("Gói", value: keyAuth.role.uppercased())
-                    LabeledContent("Thiết bị", value: keyAuth.deviceSlotsText)
-                    LabeledContent("Thời hạn", value: keyAuth.exactExpiryDateText)
-                    LabeledContent("Còn lại", value: keyAuth.remainingCountdownText)
+                Section(header: Text("Thông tin bản quyền")) {
+                    CompatLabeledContent("Mã Key", value: keyAuth.currentKey)
+                    CompatLabeledContent("Gói", value: keyAuth.role.uppercased())
+                    CompatLabeledContent("Thiết bị", value: keyAuth.deviceSlotsText)
+                    CompatLabeledContent("Thời hạn", value: keyAuth.exactExpiryDateText)
+                    CompatLabeledContent("Còn lại", value: keyAuth.remainingCountdownText)
                 }
-                Section("Định danh phần cứng") {
+                Section(header: Text("Định danh phần cứng")) {
                     Text(keyAuth.deviceHWID)
                         .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
+                        .compatTextSelectionEnabled()
                 }
                 Section {
-                    Button(role: .destructive) {
+                    CompatRoleButton(role: .destructive) {
                         keyAuth.unlinkKey()
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                     } label: {
                         Text("Hủy liên kết Key trên máy này")
                     }
@@ -813,7 +813,7 @@ struct KeyLicenseDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Đóng") { dismiss() }
+                    Button("Đóng") { presentationMode.wrappedValue.dismiss() }
                 }
             }
         }

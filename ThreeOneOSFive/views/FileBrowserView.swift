@@ -17,7 +17,7 @@ struct FileBrowserView: View {
     @State private var currentPath: String
     @State private var entries: [FileEntry] = []
     @State private var searchText = ""
-    @FocusState private var isSearchFocused: Bool
+    @State private var isSearchFocused = false
     @State private var isLoadingEntries = true
     @State private var hasGranted = false
     @State private var pendingReplacementRequest: FileReplacementRequest?
@@ -96,18 +96,18 @@ struct FileBrowserView: View {
                 .padding(.bottom, 5)
 
             List {
-                Section {
+                Section(
+                    header: Text(itemsCountTitle)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .compatForegroundStyle(AppTheme.subduedText)
+                        .textCase(nil)
+                ) {
                     ForEach(filteredEntries) { entry in
                         fileRow(entry)
                             .listRowBackground(AppTheme.consoleBackground.opacity(0.88))
-                            .listRowSeparator(.hidden)
+                            .compatListRowSeparatorHidden()
                             .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
                     }
-                } header: {
-                    Text(itemsCountTitle)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(AppTheme.subduedText)
-                        .textCase(nil)
                 }
 
                 if filesTabSession != nil {
@@ -115,16 +115,16 @@ struct FileBrowserView: View {
                         Color.clear
                             .frame(height: 84)
                             .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                            .compatListRowSeparatorHidden()
                     }
                 }
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background { AppPageBackground() }
+            .compatScrollContentBackgroundHidden()
+            .compatBackground { AppPageBackground() }
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
-            .scrollDismissesKeyboard(.interactively)
-            .overlay {
+            .compatScrollDismissesKeyboard(.interactively)
+            .compatOverlay {
                 Group {
                     switch overlayState {
                     case .loading:
@@ -142,20 +142,11 @@ struct FileBrowserView: View {
                 .animation(interfaceAnimation, value: overlayState)
             }
         }
-        .background { AppPageBackground() }
+        .compatBackground { AppPageBackground() }
         .navigationTitle(currentPath == containerPath ? title : (currentPath as NSString).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.pageBackground.opacity(0.92), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .navigationDestination(for: FileBrowserDestination.self) { destination in
-            FileBrowserView(
-                containerPath: destination.containerPath,
-                startPath: destination.startPath,
-                title: destination.title,
-                bundleID: destination.bundleID,
-                filesTabSession: filesTabSession
-            )
-        }
+        .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
+        .compatFileBrowserDestination(filesTabSession: filesTabSession)
         .toolbar {
             if let filesTabSession {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -188,7 +179,7 @@ struct FileBrowserView: View {
                                     systemImage: "doc.on.clipboard"
                                 )
                             }
-                            Button(role: .destructive) {
+                            CompatRoleButton(role: .destructive) {
                                 fileOperationCoordinator.clear()
                             } label: {
                                 Label(language.text("browser.clear_clipboard"), systemImage: "xmark")
@@ -222,7 +213,7 @@ struct FileBrowserView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .compatSafeAreaInset(edge: .bottom, spacing: 0) {
             if isSelecting {
                 FileSelectionActionBar(
                     selectedCount: selectedEntryIDs.count,
@@ -244,7 +235,7 @@ struct FileBrowserView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .compatSafeAreaInset(edge: .top, spacing: 0) {
             if horizontalSizeClass == .regular, let filesTabSession {
                 FilesTabStrip(session: filesTabSession)
             }
@@ -282,7 +273,7 @@ struct FileBrowserView: View {
             )
             .ignoresSafeArea()
         }
-        .overlay {
+        .compatOverlay {
             ZStack {
                 if let activityText {
                     ZStack {
@@ -290,103 +281,114 @@ struct FileBrowserView: View {
                             .ignoresSafeArea()
                         ProgressView(activityText)
                             .padding()
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .compatMaterialBackground(.regular, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .transition(.opacity)
                 }
             }
             .animation(interfaceAnimation, value: activityText != nil)
         }
-        .alert(item: $replacementNotice) { notice in
-            Alert(
-                title: Text(notice.title),
-                message: Text(notice.message),
-                dismissButton: .default(Text(language.text("common.done")))
-            )
-        }
-        .alert(
+        .compatAlert(
+            replacementNotice?.title ?? "",
+            isPresented: Binding(
+                get: { replacementNotice != nil },
+                set: { if !$0 { replacementNotice = nil } }
+            ),
+            message: replacementNotice?.message,
+            actions: [
+                CompatActionItem(language.text("common.done"), role: .cancel) {
+                    replacementNotice = nil
+                }
+            ]
+        )
+        .compatTextPromptAlert(
             namePromptTitle,
-            isPresented: isNamePromptPresented
-        ) {
-            TextField(language.text("browser.name_placeholder"), text: $nameInput)
-            Button(language.text("common.cancel"), role: .cancel) {
+            isPresented: isNamePromptPresented,
+            message: language.text("browser.name_message"),
+            text: $nameInput,
+            placeholder: language.text("browser.name_placeholder"),
+            confirmTitle: language.text("common.done"),
+            cancelTitle: language.text("common.cancel"),
+            onConfirm: {
+                commitNamePrompt()
+            },
+            onCancel: {
                 namePrompt = nil
             }
-            Button(language.text("common.done")) {
-                commitNamePrompt()
-            }
-        } message: {
-            Text(language.text("browser.name_message"))
-        }
-        .confirmationDialog(
+        )
+        .compatConfirmationDialog(
             language.text("browser.delete_title"),
             isPresented: isDeleteConfirmationPresented,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("browser.delete"), role: .destructive) {
-                confirmDelete()
-            }
-            Button(language.text("common.cancel"), role: .cancel) {
-                deleteTargets = []
-            }
-        } message: {
-            Text(deleteConfirmationMessage)
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: deleteConfirmationMessage,
+            actions: [
+                CompatActionItem(language.text("browser.delete"), role: .destructive) {
+                    confirmDelete()
+                },
+                CompatActionItem(language.text("common.cancel"), role: .cancel) {
+                    deleteTargets = []
+                }
+            ]
+        )
+        .compatConfirmationDialog(
             language.text("browser.import_conflict_title"),
             isPresented: isImportConflictPresented,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("browser.replace"), role: .destructive) {
-                resolveImportConflict(replaceAll: false)
-            }
-            Button(language.text("browser.replace_all"), role: .destructive) {
-                resolveImportConflict(replaceAll: true)
-            }
-            Button(language.text("common.cancel"), role: .cancel) {
-                cancelImportSession()
-            }
-        } message: {
-            Text(
-                language.text(
-                    "browser.import_conflict_message",
-                    importConflict?.destinationURL.lastPathComponent ?? ""
-                )
-            )
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: language.text(
+                "browser.import_conflict_message",
+                importConflict?.destinationURL.lastPathComponent ?? ""
+            ),
+            actions: [
+                CompatActionItem(language.text("browser.replace"), role: .destructive) {
+                    resolveImportConflict(replaceAll: false)
+                },
+                CompatActionItem(language.text("browser.replace_all"), role: .destructive) {
+                    resolveImportConflict(replaceAll: true)
+                },
+                CompatActionItem(language.text("common.cancel"), role: .cancel) {
+                    cancelImportSession()
+                }
+            ]
+        )
+        .compatConfirmationDialog(
             language.text("browser.transfer_conflict_title"),
             isPresented: isTransferConflictPresented,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("browser.replace"), role: .destructive) {
-                resolveTransferConflict(policy: .replace, applyToAll: false)
-            }
-            Button(language.text("browser.keep_both")) {
-                resolveTransferConflict(policy: .keepBoth, applyToAll: false)
-            }
-            Button(language.text("browser.replace_all"), role: .destructive) {
-                resolveTransferConflict(policy: .replace, applyToAll: true)
-            }
-            Button(language.text("browser.keep_both_all")) {
-                resolveTransferConflict(policy: .keepBoth, applyToAll: true)
-            }
-            Button(language.text("common.cancel"), role: .cancel) {
-                cancelTransferSession()
-            }
-        } message: {
-            Text(language.text(
+            titleVisibility: .visible,
+            message: language.text(
                 "browser.transfer_conflict_message",
                 transferConflict?.destinationURL.lastPathComponent ?? ""
-            ))
-        }
-        .alert(item: $operationNotice) { notice in
-            Alert(
-                title: Text(notice.title),
-                message: Text(notice.message),
-                dismissButton: .default(Text(language.text("common.done")))
-            )
-        }
+            ),
+            actions: [
+                CompatActionItem(language.text("browser.replace"), role: .destructive) {
+                    resolveTransferConflict(policy: .replace, applyToAll: false)
+                },
+                CompatActionItem(language.text("browser.keep_both")) {
+                    resolveTransferConflict(policy: .keepBoth, applyToAll: false)
+                },
+                CompatActionItem(language.text("browser.replace_all"), role: .destructive) {
+                    resolveTransferConflict(policy: .replace, applyToAll: true)
+                },
+                CompatActionItem(language.text("browser.keep_both_all")) {
+                    resolveTransferConflict(policy: .keepBoth, applyToAll: true)
+                },
+                CompatActionItem(language.text("common.cancel"), role: .cancel) {
+                    cancelTransferSession()
+                }
+            ]
+        )
+        .compatAlert(
+            operationNotice?.title ?? "",
+            isPresented: Binding(
+                get: { operationNotice != nil },
+                set: { if !$0 { operationNotice = nil } }
+            ),
+            message: operationNotice?.message,
+            actions: [
+                CompatActionItem(language.text("common.done"), role: .cancel) {
+                    operationNotice = nil
+                }
+            ]
+        )
     }
 
     private var sortOrder: FileBrowserSortOrder {
@@ -408,16 +410,19 @@ struct FileBrowserView: View {
         HStack(spacing: 11) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
                 .accessibilityHidden(true)
 
-            TextField(language.text("browser.search_placeholder"), text: $searchText)
+            TextField(
+                language.text("browser.search_placeholder"),
+                text: $searchText,
+                onEditingChanged: { isSearchFocused = $0 }
+            )
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(AppTheme.accent)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .focused($isSearchFocused)
+                .compatForegroundStyle(AppTheme.accent)
+                .compatTextInputAutocapitalization(.never)
+                .compatAutocorrectionDisabled()
+                .compatSubmitLabel(.search)
                 .accessibilityLabel(language.text("browser.search_placeholder"))
 
             if !searchText.isEmpty {
@@ -428,7 +433,7 @@ struct FileBrowserView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText.opacity(0.82))
+                        .compatForegroundStyle(AppTheme.subduedText.opacity(0.82))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(language.text("browser.clear_search"))
@@ -437,10 +442,10 @@ struct FileBrowserView: View {
         }
         .padding(.horizontal, 15)
         .frame(height: 48)
-        .background {
+        .compatBackground {
             RoundedRectangle(cornerRadius: 17, style: .continuous)
                 .fill(AppTheme.elevatedBackground.opacity(0.88))
-                .overlay {
+                .compatOverlay {
                     RoundedRectangle(cornerRadius: 17, style: .continuous)
                         .fill(
                             LinearGradient(
@@ -451,7 +456,7 @@ struct FileBrowserView: View {
                         )
                 }
         }
-        .overlay {
+        .compatOverlay {
             RoundedRectangle(cornerRadius: 17, style: .continuous)
                 .strokeBorder(
                     isSearchFocused ? AppTheme.accentSoft.opacity(0.62) : AppTheme.hairline,
@@ -499,22 +504,36 @@ struct FileBrowserView: View {
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12))
         } else if entry.isDirectory {
-            NavigationLink(
-                value: FileBrowserDestination(
-                    containerPath: containerPath,
-                    startPath: entry.path,
-                    title: entry.name,
-                    bundleID: bundleID
-                )
-            ) {
-                FileEntryRow(entry: entry, language: language, selectionState: nil)
+            if #available(iOS 16.0, *) {
+                NavigationLink(
+                    value: FileBrowserDestination(
+                        containerPath: containerPath,
+                        startPath: entry.path,
+                        title: entry.name,
+                        bundleID: bundleID
+                    )
+                ) {
+                    FileEntryRow(entry: entry, language: language, selectionState: nil)
+                }
+                .contextMenu { fileActions(for: entry) }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12))
+            } else {
+                NavigationLink(
+                    destination: FileBrowserView(
+                        containerPath: containerPath,
+                        startPath: entry.path,
+                        title: entry.name,
+                        bundleID: bundleID,
+                        filesTabSession: filesTabSession
+                    )
+                ) {
+                    FileEntryRow(entry: entry, language: language, selectionState: nil)
+                }
+                .contextMenu { fileActions(for: entry) }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12))
             }
-            .contextMenu { fileActions(for: entry) }
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 12))
         } else {
-            NavigationLink {
-                FileQuickLookView(file: entry)
-            } label: {
+            NavigationLink(destination: FileQuickLookView(file: entry)) {
                 FileEntryRow(entry: entry, language: language, selectionState: nil)
             }
             .contextMenu { fileActions(for: entry) }
@@ -549,7 +568,7 @@ struct FileBrowserView: View {
         } label: {
             Label(language.text("browser.move"), systemImage: "folder")
         }
-        ShareLink(item: URL(fileURLWithPath: entry.path)) {
+        CompatShareURLButton(url: URL(fileURLWithPath: entry.path)) {
             Label(language.text("browser.share"), systemImage: "square.and.arrow.up")
         }
         Divider()
@@ -587,7 +606,7 @@ struct FileBrowserView: View {
             Label(language.text("browser.rename"), systemImage: "pencil")
         }
         Divider()
-        Button(role: .destructive) {
+        CompatRoleButton(role: .destructive) {
             deleteTargets = [entry]
         } label: {
             Label(language.text("browser.delete"), systemImage: "trash")
@@ -614,10 +633,10 @@ struct FileBrowserView: View {
         VStack(spacing: 10) {
             Image(systemName: "folder")
                 .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
             Text(language.text("browser.empty_folder"))
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
@@ -627,10 +646,10 @@ struct FileBrowserView: View {
         VStack(spacing: 11) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
             Text(language.text("browser.search_no_results", searchText))
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
                 .multilineTextAlignment(.center)
 
             Button(language.text("browser.clear_search")) {
@@ -639,10 +658,10 @@ struct FileBrowserView: View {
                 }
             }
             .font(.system(size: 12, weight: .bold, design: .rounded))
-            .foregroundStyle(AppTheme.pageBackground)
+            .compatForegroundStyle(AppTheme.pageBackground)
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
-            .background(AppTheme.accent, in: Capsule())
+            .compatBackground(AppTheme.accent, in: Capsule())
             .buttonStyle(AppPressableStyle())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1583,7 +1602,7 @@ struct FileDocumentPicker: UIViewControllerRepresentable {
 }
 
 private struct FileEntryRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sizeCategory) private var sizeCategory
     let entry: FileEntry
     let language: AppLanguage
     let selectionState: Bool?
@@ -1661,11 +1680,11 @@ private struct FileEntryRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.name)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .lineLimit(sizeCategory.isAccessibilityCategory ? 2 : 1)
                     .truncationMode(.middle)
                 Text(detailText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -1675,7 +1694,7 @@ private struct FileEntryRow: View {
             if let selectionState {
                 Image(systemName: selectionState ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: AppTheme.selectionIconSize, weight: .medium))
-                    .foregroundStyle(selectionState ? AppTheme.accent : Color.secondary)
+                    .compatForegroundStyle(selectionState ? AppTheme.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
         }
@@ -1731,18 +1750,18 @@ private struct FileSelectionActionBar: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .compatMaterialBackground(.bar, in: Rectangle())
+        .compatOverlay(alignment: .top) { Divider() }
         .disabled(selectedCount == 0)
     }
 
     private func action(
         _ key: String,
         systemImage: String,
-        role: ButtonRole? = nil,
+        role: CompatButtonRole? = nil,
         action: @escaping () -> Void
     ) -> some View {
-        Button(role: role, action: action) {
+        CompatRoleButton(role: role, action: action) {
             VStack(spacing: 3) {
                 Image(systemName: systemImage)
                     .font(.system(size: 16, weight: .semibold))
@@ -1753,7 +1772,7 @@ private struct FileSelectionActionBar: View {
             .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(role == .destructive ? Color.red : AppTheme.accent)
+        .compatForegroundStyle(role == .destructive ? Color.red : AppTheme.accent)
         .accessibilityLabel(language.text(key))
         .accessibilityValue(language.text("browser.selected_count", Int64(selectedCount)))
     }
@@ -1769,7 +1788,7 @@ private struct FilePasteBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: mode == .copy ? "doc.on.doc" : "folder")
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text(mode == .copy
@@ -1778,18 +1797,18 @@ private struct FilePasteBar: View {
                     .font(.subheadline.weight(.semibold))
                 Text(language.text("browser.selected_count", Int64(itemCount)))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
             }
             Spacer(minLength: 8)
             Button(language.text("common.cancel"), action: onCancel)
-                .buttonStyle(.borderless)
+                .compatButtonStyle(.borderless)
             Button(language.text("browser.paste"), action: onPaste)
-                .buttonStyle(.borderedProminent)
+                .compatButtonStyle(.borderedProminent)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .compatMaterialBackground(.bar, in: Rectangle())
+        .compatOverlay(alignment: .top) { Divider() }
     }
 }
 
@@ -1810,6 +1829,25 @@ extension FileBrowserView {
     }
 }
 
+private extension View {
+    @ViewBuilder
+    func compatFileBrowserDestination(filesTabSession: Binding<FilesTabSession>?) -> some View {
+        if #available(iOS 16.0, *) {
+            navigationDestination(for: FileBrowserDestination.self) { destination in
+                FileBrowserView(
+                    containerPath: destination.containerPath,
+                    startPath: destination.startPath,
+                    title: destination.title,
+                    bundleID: destination.bundleID,
+                    filesTabSession: filesTabSession
+                )
+            }
+        } else {
+            self
+        }
+    }
+}
+
 struct FileQuickLookView: View {
     @Environment(\.appLanguage) private var language
     let file: FileEntry
@@ -1824,12 +1862,12 @@ struct FileQuickLookView: View {
                     .ignoresSafeArea(edges: .bottom)
             } else if previewFailed {
                 VStack(spacing: 12) {
-                    Image(systemName: "doc.questionmark")
+                    Image(systemName: CompatSymbol.resolve("doc.questionmark"))
                         .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Text(language.text("browser.preview_error"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1844,13 +1882,13 @@ struct FileQuickLookView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if let previewURL {
-                    ShareLink(item: previewURL) {
+                    CompatShareURLButton(url: previewURL) {
                         Image(systemName: "square.and.arrow.up")
                     }
                 }
             }
         }
-        .task(id: file.id) {
+        .compatTask(id: file.id) {
             let sourceURL = URL(fileURLWithPath: file.path)
             let result = await Task.detached(priority: .userInitiated) {
                 Result { try FilePreviewService.makePreviewCopy(of: sourceURL) }

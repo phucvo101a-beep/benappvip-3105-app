@@ -32,10 +32,10 @@ struct OnboardingView: View {
                 pageContent
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .compatSafeAreaInset(edge: .bottom, spacing: 0) {
             controls
         }
-        .tint(AppTheme.accent)
+        .compatTint(AppTheme.accent)
     }
 
     private var header: some View {
@@ -55,8 +55,8 @@ struct OnboardingView: View {
 
             Text(language.text("onboarding.step", "\(step.rawValue + 1)", "\(OnboardingStep.allCases.count)"))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .compatForegroundStyle(Color.secondary)
+                .compatClampDynamicTypeSizeToXXXLarge()
         }
         .padding(.top, 16)
         .padding(.bottom, 8)
@@ -110,7 +110,7 @@ struct OnboardingView: View {
             Text(AppBrand.name)
                 .font(.system(size: 25, weight: .heavy, design: .rounded))
                 .tracking(-0.6)
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
 
             VStack(spacing: 9) {
                 Text(language.text("onboarding.welcome_title"))
@@ -119,18 +119,18 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(language.text("onboarding.welcome_message"))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(language.text("onboarding.welcome_badge"))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 8)
-                .background(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
+                .compatBackground(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .compatOverlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(AppTheme.hairline, lineWidth: 1)
                 }
@@ -141,7 +141,7 @@ struct OnboardingView: View {
 
     private var versionsPage: some View {
         VStack(spacing: 20) {
-            featureIcon(systemName: "iphone.gen2", color: AppTheme.accent)
+            featureIcon(systemName: CompatSymbol.resolve("iphone.gen2"), color: AppTheme.accent)
 
             VStack(spacing: 8) {
                 Text(language.text("onboarding.versions_title"))
@@ -150,12 +150,14 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(language.text("onboarding.versions_subtitle"))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 8) {
+                versionRow(icon: "checkmark.circle.fill", title: "iOS 14", value: ExploitSupportPolicy.verifiedIOS14Range, color: .green)
+                versionRow(icon: "checkmark.circle.fill", title: "iOS 15", value: ExploitSupportPolicy.verifiedIOS15Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 16", value: ExploitSupportPolicy.verifiedIOS16Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range, color: .green)
@@ -172,15 +174,15 @@ struct OnboardingView: View {
 
             HStack(spacing: 8) {
                 Image(systemName: isCurrentDeviceSupported ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(isCurrentDeviceSupported ? .green : .orange)
+                    .compatForegroundStyle(isCurrentDeviceSupported ? Color.green : Color.orange)
                 Text(language.text("onboarding.versions_footer", AppInfo.osVersion, AppInfo.osBuild) + (isCurrentDeviceSupported ? " — Đã tương thích" : ""))
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(isCurrentDeviceSupported ? .primary : .secondary)
+                    .compatForegroundStyle(isCurrentDeviceSupported ? Color.primary : Color.secondary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
+            .compatBackground(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .compatOverlay {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(isCurrentDeviceSupported ? Color.green.opacity(0.3) : Color.orange.opacity(0.3), lineWidth: 1)
             }
@@ -201,7 +203,7 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(language.text("onboarding.install_message"))
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -212,18 +214,18 @@ struct OnboardingView: View {
                 installBullet(icon: "exclamationmark.triangle.fill", text: language.text("onboarding.install_jailbreak"), color: .orange)
             }
             .padding(14)
-            .background(
+            .compatBackground(
                 AppTheme.consoleBackground,
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
-            .overlay {
+            .compatOverlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(AppTheme.hairline, lineWidth: 1)
             }
 
             Text(language.text("onboarding.install_footer"))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .compatForegroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -238,42 +240,43 @@ struct OnboardingView: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(color.opacity(0.38), lineWidth: 1)
                 )
-            Image(systemName: systemName)
+            Image(systemName: CompatSymbol.resolve(systemName))
                 .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(color)
+                .compatForegroundStyle(color)
         }
         .frame(width: 72, height: 72)
         .accessibilityHidden(true)
     }
 
     private func versionRow(icon: String, title: String, value: String, color: Color) -> some View {
-        ViewThatFits(in: .horizontal) {
+        CompatViewThatFits {
             HStack(spacing: 10) {
-                Image(systemName: icon).foregroundStyle(color)
+                Image(systemName: icon).compatForegroundStyle(color)
                 Text(title).fontWeight(.semibold)
                 Spacer()
                 Text(value)
-                    .font(.subheadline.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.system(.subheadline, design: .monospaced))
+                    .compatForegroundStyle(Color.secondary)
             }
+        } vertical: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
                     Image(systemName: icon)
-                        .foregroundStyle(color)
+                        .compatForegroundStyle(color)
                     Text(title)
                         .fontWeight(.semibold)
-                        .foregroundStyle(.primary)
+                        .compatForegroundStyle(Color.primary)
                 }
                 Text(value)
-                    .font(.subheadline.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.system(.subheadline, design: .monospaced))
+                    .compatForegroundStyle(Color.secondary)
                     .padding(.leading, 26)
             }
         }
         .font(.subheadline)
         .padding(12)
-        .background(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
+        .compatBackground(AppTheme.elevatedBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .compatOverlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(AppTheme.hairline, lineWidth: 1)
         }
@@ -282,23 +285,24 @@ struct OnboardingView: View {
     private func installBullet(icon: String, text: String, color: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .foregroundStyle(color)
+                .compatForegroundStyle(color)
                 .font(.body.weight(.semibold))
                 .frame(width: 20)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline)
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var controls: some View {
         VStack(spacing: 12) {
-            ViewThatFits(in: .horizontal) {
+            CompatViewThatFits {
                 HStack(spacing: 12) {
                     controlButtons
                 }
+            } vertical: {
                 VStack(spacing: 10) {
                     controlButtons
                 }
@@ -309,8 +313,10 @@ struct OnboardingView: View {
         .padding(.top, 12)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) {
+        .compatBackground {
+            CompatMaterialView(kind: .bar)
+        }
+        .compatOverlay(alignment: .top) {
             Divider()
         }
     }
@@ -325,8 +331,8 @@ struct OnboardingView: View {
                 Label(language.text("common.back"), systemImage: "chevron.left")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .compatButtonStyle(.bordered)
+            .compatControlSize(.large)
         }
 
         Button {
@@ -346,8 +352,8 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .compatButtonStyle(.borderedProminent)
+        .compatControlSize(.large)
     }
 
     private func navigate(to destination: OnboardingStep, direction: OnboardingNavigationDirection) {

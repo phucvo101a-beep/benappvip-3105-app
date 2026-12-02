@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct CleanerView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @Environment(\.appLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sizeCategory) private var sizeCategory
     @State private var records: [CleanerAppRecord] = []
     @State private var selectedBundleIDs = Set<String>()
     @State private var sortOrder: CleanerSortOrder = .largestFirst
@@ -47,20 +47,19 @@ struct CleanerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             VStack(spacing: 0) {
                 cleanerHeading
                 cleanerList
                     .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .background { AppPageBackground() }
-                    .tint(AppTheme.accent)
+                    .compatScrollContentBackgroundHidden()
+                    .compatBackground { AppPageBackground() }
+                    .compatTint(AppTheme.accent)
             }
-            .background { AppPageBackground() }
+            .compatBackground { AppPageBackground() }
             .navigationTitle(language.text("cleaner.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.pageBackground.opacity(0.92), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
             .toolbar { toolbarContent }
             .alert(item: $activeAlert, content: alert(for:))
             .onAppear {
@@ -84,10 +83,10 @@ struct CleanerView: View {
                     Text("Dọn dẹp & bảo trì")
                         .font(.system(size: 25, weight: .bold, design: .rounded))
                         .tracking(-0.55)
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text("Kiểm tra bộ nhớ đệm và tệp tạm có thể thu hồi.")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -105,38 +104,55 @@ struct CleanerView: View {
             List {
                 emptySection
                     .listRowBackground(AppTheme.consoleBackground.opacity(0.88))
-                    .listRowSeparator(.hidden)
+                    .compatListRowSeparatorHidden()
             }
         } else {
             List {
                 summarySection
                     .listRowBackground(AppTheme.consoleBackground.opacity(0.88))
-                    .listRowSeparator(.hidden)
+                    .compatListRowSeparatorHidden()
                 applicationsSection
             }
         }
     }
 
     private var summarySection: some View {
-        Section {
-            LabeledContent(language.text("cleaner.available")) {
+        Section(
+            header: Label(language.text("cleaner.limited_mode"), systemImage: "checkmark.shield"),
+            footer: Text(language.text("cleaner.scope_footer"))
+        ) {
+            CompatLabeledContent(language.text("cleaner.available")) {
                 Text(sizeText(totalAvailableBytes))
-                    .monospacedDigit()
+                    .compatMonospacedDigit()
             }
-            LabeledContent(language.text("cleaner.selected")) {
+            CompatLabeledContent(language.text("cleaner.selected")) {
                 Text(language.text("cleaner.selected_summary", Int64(selectedBundleIDs.count), sizeText(selectedBytes)))
-                    .monospacedDigit()
+                    .compatMonospacedDigit()
             }
             cleanAction
-        } header: {
-            Label(language.text("cleaner.limited_mode"), systemImage: "checkmark.shield")
-        } footer: {
-            Text(language.text("cleaner.scope_footer"))
         }
     }
 
     private var applicationsSection: some View {
-        Section {
+        Section(
+            header: HStack(spacing: 8) {
+                Text(language.text("cleaner.apps_with_cache", Int64(sortedRecords.count)))
+                Spacer()
+                if isScanning {
+                    ProgressView()
+                        .compatControlSize(.mini)
+                    Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
+                }
+            }
+            .font(.caption)
+            .compatForegroundStyle(Color.secondary)
+            .textCase(nil),
+            footer: Group {
+                if !records.isEmpty {
+                    Text(language.text("cleaner.apps_footer"))
+                }
+            }
+        ) {
             ForEach(sortedRecords) { record in
                 Button {
                     toggleSelection(record.id)
@@ -145,26 +161,9 @@ struct CleanerView: View {
                 }
                 .buttonStyle(.plain)
                 .listRowBackground(AppTheme.consoleBackground.opacity(0.88))
-                .listRowSeparator(.hidden)
+                .compatListRowSeparatorHidden()
                 .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
                 .disabled(isCleaning)
-            }
-        } header: {
-            HStack(spacing: 8) {
-                Text(language.text("cleaner.apps_with_cache", Int64(sortedRecords.count)))
-                Spacer()
-                if isScanning {
-                    ProgressView()
-                        .controlSize(.mini)
-                    Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .textCase(nil)
-        } footer: {
-            if !records.isEmpty {
-                Text(language.text("cleaner.apps_footer"))
             }
         }
     }
@@ -176,11 +175,11 @@ struct CleanerView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.app.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .compatForegroundStyle(Color.primary)
+                    .lineLimit(sizeCategory.isAccessibilityCategory ? 2 : 1)
                 Text(record.app.bundleID)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.system(.caption2, design: .monospaced))
+                    .compatForegroundStyle(Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -188,12 +187,13 @@ struct CleanerView: View {
             Spacer(minLength: 8)
 
             Text(sizeText(record.usage.totalBytes))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.caption)
+                .compatMonospacedDigit()
+                .compatForegroundStyle(Color.secondary)
 
             Image(systemName: selectedBundleIDs.contains(record.id) ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: AppTheme.selectionIconSize, weight: .medium))
-                .foregroundStyle(selectedBundleIDs.contains(record.id) ? AppTheme.accent : Color.secondary)
+                .compatForegroundStyle(selectedBundleIDs.contains(record.id) ? AppTheme.accent : Color.secondary)
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
@@ -210,7 +210,7 @@ struct CleanerView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             Button {
-                dismiss()
+                presentationMode.wrappedValue.dismiss()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
@@ -218,7 +218,7 @@ struct CleanerView: View {
                     Text("Trang chủ")
                         .font(.system(size: 15, weight: .semibold))
                 }
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
             }
         }
         if !records.isEmpty {
@@ -256,7 +256,7 @@ struct CleanerView: View {
             }
             .disabled(selectedBundleIDs.isEmpty)
         } label: {
-            Image(systemName: "checklist")
+            Image(systemName: CompatSymbol.resolve("checklist"))
         }
         .disabled(isBusy)
         .accessibilityLabel(language.text("cleaner.selection_actions"))
@@ -303,7 +303,7 @@ struct CleanerView: View {
             HStack(spacing: 8) {
                 if isCleaning {
                     ProgressView()
-                        .tint(.white)
+                        .compatProgressTint(.white)
                 } else {
                     Image(systemName: "trash")
                 }
@@ -316,7 +316,7 @@ struct CleanerView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .compatButtonStyle(.borderedProminent)
         .disabled(selectedBundleIDs.isEmpty || isBusy)
         .padding(.vertical, 4)
     }
@@ -330,19 +330,19 @@ struct CleanerView: View {
                         .font(.headline)
                     Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                 } else {
                     Image(systemName: "checkmark.circle")
                         .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Text(language.text("cleaner.empty_title"))
                         .font(.headline)
                     Text(language.text("cleaner.empty_message"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Button(language.text("cleaner.scan_again")) { reload() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
+                        .compatButtonStyle(.bordered)
+                        .compatControlSize(.large)
                 }
             }
             .multilineTextAlignment(.center)

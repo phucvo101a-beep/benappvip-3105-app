@@ -3,14 +3,14 @@ import UIKit
 
 struct AppDataBrowserView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sizeCategory) private var sizeCategory
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var apps: [InstalledApp] = []
     @ObservedObject private var localDevBridge = LocalDevBridge.shared
     @State private var appSearchText = ""
-    @FocusState private var isAppSearchFocused: Bool
+    @State private var isAppSearchFocused = false
     @State private var isLoading = false
     @State private var isResolving = false
     @State private var errorMessage: String?
@@ -66,58 +66,96 @@ struct AppDataBrowserView: View {
             .id(tabSession.selectedTabID)
     }
 
+    @ViewBuilder
     private func navigationContent(tabID: UUID) -> some View {
-        NavigationStack(path: navigationPath(for: tabID)) {
-            appList
-                .navigationTitle("")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(AppTheme.pageBackground.opacity(0.92), for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        FilesTabToolbarButton(session: $tabSession)
+        if #available(iOS 16.0, *) {
+            NavigationStack(path: navigationPath(for: tabID)) {
+                configuredAppList
+                    .navigationDestination(for: FileBrowserDestination.self) { destination in
+                        fileBrowserView(for: destination)
                     }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button { reload() } label: {
-                            if isResolving {
-                                ProgressView()
-                            } else {
-                                Image(systemName: "arrow.clockwise")
-                            }
+            }
+        } else {
+            NavigationView {
+                configuredAppList
+                    .background(
+                        NavigationLink(
+                            destination: Group {
+                                if let firstDestination = tabSession.navigationPath(for: tabID).first {
+                                    fileBrowserView(for: firstDestination)
+                                }
+                            },
+                            isActive: Binding(
+                                get: { !tabSession.navigationPath(for: tabID).isEmpty },
+                                set: { isActive in
+                                    if !isActive {
+                                        var updatedSession = tabSession
+                                        updatedSession.setNavigationPath([], for: tabID)
+                                        tabSession = updatedSession
+                                    }
+                                }
+                            )
+                        ) {
+                            EmptyView()
                         }
-                        .disabled(isResolving)
-                        .accessibilityLabel(language.text("browser.retry"))
-                    }
-                    AppUtilityToolbar(
-                        language: language,
-                        onOpenSettings: onOpenSettings,
-                        onOpenLogs: onOpenLogs
+                        .hidden()
                     )
+            }
+            .navigationViewStyle(StackNavigationViewStyle())
+        }
+    }
+
+    private var configuredAppList: some View {
+        appList
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    FilesTabToolbarButton(session: $tabSession)
                 }
-                .onAppear {
-                    if workspaceURL == nil {
-                        workspaceURL = try? PatchWorkspaceService.documentsRootURL()
-                        patchesURL = try? PatchWorkspaceService.patchesRootURL()
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { reload() } label: {
+                        if isResolving {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
                     }
+                    .disabled(isResolving)
+                    .accessibilityLabel(language.text("browser.retry"))
                 }
-                .navigationDestination(for: FileBrowserDestination.self) { destination in
-                    if destination.startPath == destination.containerPath {
-                        FileBrowserView(
-                            containerPath: destination.containerPath,
-                            title: destination.title,
-                            bundleID: destination.bundleID,
-                            filesTabSession: $tabSession
-                        )
-                    } else {
-                        FileBrowserView(
-                            containerPath: destination.containerPath,
-                            startPath: destination.startPath,
-                            title: destination.title,
-                            bundleID: destination.bundleID,
-                            filesTabSession: $tabSession
-                        )
-                    }
+                AppUtilityToolbar(
+                    language: language,
+                    onOpenSettings: onOpenSettings,
+                    onOpenLogs: onOpenLogs
+                )
+            }
+            .onAppear {
+                if workspaceURL == nil {
+                    workspaceURL = try? PatchWorkspaceService.documentsRootURL()
+                    patchesURL = try? PatchWorkspaceService.patchesRootURL()
                 }
+            }
+    }
+
+    @ViewBuilder
+    private func fileBrowserView(for destination: FileBrowserDestination) -> some View {
+        if destination.startPath == destination.containerPath {
+            FileBrowserView(
+                containerPath: destination.containerPath,
+                title: destination.title,
+                bundleID: destination.bundleID,
+                filesTabSession: $tabSession
+            )
+        } else {
+            FileBrowserView(
+                containerPath: destination.containerPath,
+                startPath: destination.startPath,
+                title: destination.title,
+                bundleID: destination.bundleID,
+                filesTabSession: $tabSession
+            )
         }
     }
 
@@ -167,12 +205,12 @@ struct AppDataBrowserView: View {
                             Text(hasAppSearchQuery ? "KẾT QUẢ TÌM KIẾM" : "ỨNG DỤNG ĐÃ PHÁT HIỆN")
                                 .font(.system(size: 10, weight: .heavy, design: .rounded))
                                 .tracking(1.25)
-                                .foregroundStyle(AppTheme.accentSoft)
+                                .compatForegroundStyle(AppTheme.accentSoft)
                             Text(hasAppSearchQuery
                                  ? language.text("browser.search_count", Int64(filteredApps.count), Int64(apps.count))
                                  : language.text("browser.apps_count", Int64(apps.count)))
                                 .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(AppTheme.subduedText)
+                                .compatForegroundStyle(AppTheme.subduedText)
                         }
                         Spacer()
                     }
@@ -196,8 +234,8 @@ struct AppDataBrowserView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background { AppPageBackground() }
+        .compatScrollDismissesKeyboard(.interactively)
+        .compatBackground { AppPageBackground() }
         .compositingGroup()
     }
 
@@ -219,24 +257,24 @@ struct AppDataBrowserView: View {
                         Text("Quản lý tệp")
                             .font(.system(size: 26, weight: .bold, design: .rounded))
                             .tracking(-0.7)
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                         Text("Truy cập tệp lưu trữ, bản vá và dữ liệu thiết bị.")
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Color.white.opacity(0.68))
+                            .compatForegroundStyle(Color.white.opacity(0.68))
                             .lineLimit(2)
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(apps.isEmpty ? "120" : "\(apps.count)")
                             .font(.system(size: 28, weight: .bold, design: .monospaced))
-                            .monospacedDigit()
                             .tracking(-1)
-                            .foregroundStyle(.white)
+                            .compatMonospacedDigit()
+                            .compatForegroundStyle(Color.white)
                             .shadow(color: AppTheme.silverGlow.opacity(0.32), radius: 10)
                         Text(apps.isEmpty ? "FPS • TỆP" : "ỨNG DỤNG")
                             .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                             .tracking(1.0)
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                     }
                 }
             }
@@ -244,7 +282,7 @@ struct AppDataBrowserView: View {
         }
         .frame(minHeight: 118)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { SpecularRimBorder(cornerRadius: 20) }
+        .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
         .shadow(color: .black.opacity(0.30), radius: 14, y: 6)
         .compositingGroup()
     }
@@ -253,16 +291,19 @@ struct AppDataBrowserView: View {
         HStack(spacing: 11) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
                 .accessibilityHidden(true)
 
-            TextField(language.text("browser.search_apps_placeholder"), text: $appSearchText)
+            TextField(
+                language.text("browser.search_apps_placeholder"),
+                text: $appSearchText,
+                onEditingChanged: { isAppSearchFocused = $0 }
+            )
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(AppTheme.accent)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .focused($isAppSearchFocused)
+                .compatForegroundStyle(AppTheme.accent)
+                .compatTextInputAutocapitalization(.never)
+                .compatAutocorrectionDisabled()
+                .compatSubmitLabel(.search)
                 .accessibilityLabel(language.text("browser.search_apps_placeholder"))
 
             if !appSearchText.isEmpty {
@@ -271,7 +312,7 @@ struct AppDataBrowserView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                         .frame(width: 30, height: 34)
                         .contentShape(Rectangle())
                 }
@@ -283,11 +324,11 @@ struct AppDataBrowserView: View {
         .padding(.leading, 15)
         .padding(.trailing, 7)
         .frame(height: 48)
-        .background {
+        .compatBackground {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(DevUIStyle.recessedSlot)
         }
-        .overlay {
+        .compatOverlay {
             SpecularRimBorder(
                 cornerRadius: 14,
                 color: isAppSearchFocused ? AppTheme.accentSoft : .white,
@@ -325,23 +366,23 @@ struct AppDataBrowserView: View {
                     HStack(spacing: 6) {
                         Text("Kho bản vá")
                             .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                         Text(".3105")
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(DevUIStyle.recessedSlot, in: Capsule())
-                            .overlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
+                            .compatBackground(DevUIStyle.recessedSlot, in: Capsule())
+                            .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
                     }
                     Text("Quản lý các gói bản vá đã trích xuất hoặc lưu trữ")
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                    .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -373,24 +414,24 @@ struct AppDataBrowserView: View {
                     HStack(spacing: 6) {
                         Text("Tệp thiết bị")
                             .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                         Text("/var/mobile")
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.silverGlow)
+                            .compatForegroundStyle(AppTheme.silverGlow)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(DevUIStyle.recessedSlot, in: Capsule())
-                            .overlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
+                            .compatBackground(DevUIStyle.recessedSlot, in: Capsule())
+                            .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
                             .lineLimit(1)
                     }
                     Text("Duyệt tệp người dùng và thư mục trên iPhone")
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                    .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -410,10 +451,10 @@ struct AppDataBrowserView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Kho dữ liệu ứng dụng")
                         .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text(apps.isEmpty ? "Chỉ quét khi bạn cần mở thư mục Data riêng của app khác" : "Đã phát hiện \(apps.count) vùng dữ liệu ứng dụng")
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
                 Spacer()
                 Button {
@@ -421,11 +462,11 @@ struct AppDataBrowserView: View {
                     reload()
                 } label: {
                     if isLoading || isResolving {
-                        ProgressView().controlSize(.mini).tint(AppTheme.accent)
+                        ProgressView().compatControlSize(.mini).compatProgressTint(AppTheme.accent)
                     } else {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                             .frame(width: 28, height: 28)
                     }
                 }
@@ -440,7 +481,7 @@ struct AppDataBrowserView: View {
             } label: {
                 HStack(spacing: 7) {
                     if isLoading || isResolving {
-                        ProgressView().controlSize(.mini).tint(.black)
+                        ProgressView().compatControlSize(.mini).compatProgressTint(Color.black)
                         Text("Đang quét dữ liệu...")
                             .font(.system(size: 12, weight: .bold))
                     } else {
@@ -450,10 +491,10 @@ struct AppDataBrowserView: View {
                             .font(.system(size: 12, weight: .bold))
                     }
                 }
-                .foregroundStyle(.black)
+                .compatForegroundStyle(Color.black)
                 .frame(maxWidth: .infinity)
                 .frame(height: 38)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .compatBackground(Color.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }
             .buttonStyle(TactileButtonStyle(cornerRadius: 11, showRimHighlight: false))
             .disabled(isLoading || isResolving)
@@ -481,15 +522,15 @@ struct AppDataBrowserView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(AppBrand.name)
                         .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text(language.text("browser.workspace_subtitle"))
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(AppTheme.success.opacity(0.85))
+                    .compatForegroundStyle(AppTheme.success.opacity(0.85))
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -536,7 +577,7 @@ struct AppDataBrowserView: View {
         HStack(spacing: 13) {
             BrowserAppIcon(app: app)
                 .frame(width: 47, height: 47)
-                .background(
+                .compatBackground(
                     LinearGradient(
                         colors: [Color.white.opacity(0.12), Color.white.opacity(0.035)],
                         startPoint: .topLeading,
@@ -544,11 +585,11 @@ struct AppDataBrowserView: View {
                     ),
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                 )
-                .overlay {
+                .compatOverlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(LinearGradient(colors: [Color.white.opacity(0.11), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
-                .overlay {
+                .compatOverlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.17), lineWidth: 1)
                 }
@@ -557,13 +598,13 @@ struct AppDataBrowserView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.displayName)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .compatForegroundStyle(Color.white)
+                    .lineLimit(sizeCategory.isAccessibilityCategory ? 2 : 1)
                     .minimumScaleFactor(0.86)
 
                 Text(app.bundleID)
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
@@ -572,25 +613,25 @@ struct AppDataBrowserView: View {
                         Text("VERSION  \(app.version)")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .tracking(0.45)
-                            .foregroundStyle(AppTheme.accentSoft.opacity(0.86))
+                            .compatForegroundStyle(AppTheme.accentSoft.opacity(0.86))
                             .lineLimit(1)
 
                         if let devApp = LocalDevBridge.shared.installedApps.first(where: { $0.bundle_id == app.bundleID }) {
                             Text(devApp.accessBadgeTitle)
                                 .font(.system(size: 7, weight: .bold))
-                                .foregroundStyle(devApp.accessBadgeColor)
+                                .compatForegroundStyle(devApp.accessBadgeColor)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1.5)
-                                .background(devApp.accessBadgeColor.opacity(0.12), in: Capsule())
+                                .compatBackground(devApp.accessBadgeColor.opacity(0.12), in: Capsule())
                         }
                     }
                 } else if let devApp = LocalDevBridge.shared.installedApps.first(where: { $0.bundle_id == app.bundleID }) {
                     Text(devApp.accessBadgeTitle)
                         .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(devApp.accessBadgeColor)
+                        .compatForegroundStyle(devApp.accessBadgeColor)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1.5)
-                        .background(devApp.accessBadgeColor.opacity(0.12), in: Capsule())
+                        .compatBackground(devApp.accessBadgeColor.opacity(0.12), in: Capsule())
                 }
             }
 
@@ -598,7 +639,7 @@ struct AppDataBrowserView: View {
 
             Image(systemName: isAvailable ? "chevron.right" : "lock.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(isAvailable ? AppTheme.subduedText : AppTheme.subduedText.opacity(0.6))
+                .compatForegroundStyle(isAvailable ? AppTheme.subduedText : AppTheme.subduedText.opacity(0.6))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -610,7 +651,7 @@ struct AppDataBrowserView: View {
     private func cardSurface(tint: Color) -> some View {
         RoundedRectangle(cornerRadius: 20, style: .continuous)
             .fill(DevUIStyle.cardBase)
-            .overlay { SpecularRimBorder(cornerRadius: 20) }
+            .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
             .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
     }
 
@@ -618,20 +659,20 @@ struct AppDataBrowserView: View {
         VStack(spacing: 11) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 27, weight: .light))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
             Text(language.text("browser.search_apps_no_results", appSearchText))
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
                 .multilineTextAlignment(.center)
 
             Button(language.text("browser.clear_search")) {
                 withAnimation(interfaceAnimation) { appSearchText = "" }
             }
             .font(.system(size: 11, weight: .bold, design: .rounded))
-            .foregroundStyle(AppTheme.pageBackground)
+            .compatForegroundStyle(AppTheme.pageBackground)
             .padding(.horizontal, 17)
             .padding(.vertical, 10)
-            .background(
+            .compatBackground(
                 LinearGradient(colors: [AppTheme.accent, AppTheme.accentSoft], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: Capsule()
             )
@@ -672,21 +713,21 @@ struct AppDataBrowserView: View {
                 Circle()
                     .strokeBorder(AppTheme.accentSoft.opacity(0.22), lineWidth: 1)
                     .frame(width: 88, height: 88)
-                Image(systemName: "folder.badge.questionmark")
+                Image(systemName: CompatSymbol.resolve("folder.badge.questionmark"))
                     .font(.system(size: 29, weight: .light))
-                    .foregroundStyle(AppTheme.accentSoft)
+                    .compatForegroundStyle(AppTheme.accentSoft)
             }
             Text(errorMessage ?? language.text("browser.empty"))
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 25)
             Button(language.text("browser.retry")) { reload() }
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(AppTheme.pageBackground)
+                .compatForegroundStyle(AppTheme.pageBackground)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 11)
-                .background(AppTheme.accent, in: Capsule())
+                .compatBackground(AppTheme.accent, in: Capsule())
                 .buttonStyle(AppPressableStyle())
         }
         .padding(24)
@@ -840,7 +881,7 @@ struct BrowserAppIcon: View {
             } else {
                 Image(systemName: "app.fill")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(AppTheme.accentSoft)
+                    .compatForegroundStyle(AppTheme.accentSoft)
             }
         }
         .frame(width: AppTheme.appIconSize, height: AppTheme.appIconSize)

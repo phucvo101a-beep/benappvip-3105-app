@@ -36,7 +36,7 @@ public struct LocalDevStatusCard: View {
             HStack(spacing: 11) {
                 Image(systemName: statusIcon)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(statusColor)
+                    .compatForegroundStyle(statusColor)
                     .shadow(color: statusColor.opacity(0.28), radius: 7, y: 1)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -44,13 +44,13 @@ public struct LocalDevStatusCard: View {
                         Text("LOCALDEV KẾT NỐI")
                             .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                             .tracking(1.2)
-                            .foregroundStyle(AppTheme.subduedText)
+                            .compatForegroundStyle(AppTheme.subduedText)
                         PulseLED(color: statusColor, size: 5.5, isAnimated: bridge.currentStatus.code == 1)
                     }
 
                     Text(bridge.currentStatus.status)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(statusColor)
+                        .compatForegroundStyle(statusColor)
                 }
 
                 Spacer()
@@ -64,11 +64,13 @@ public struct LocalDevStatusCard: View {
                     }
                 } label: {
                     if isChecking {
-                        ProgressView().controlSize(.mini).tint(AppTheme.accent)
+                        ProgressView()
+                            .compatControlSize(.mini)
+                            .compatProgressTint(AppTheme.accent)
                     } else {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                             .frame(width: 28, height: 28)
                     }
                 }
@@ -79,32 +81,32 @@ public struct LocalDevStatusCard: View {
             // Description message
             Text(bridge.currentStatus.message)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.white.opacity(0.82))
+                .compatForegroundStyle(Color.white.opacity(0.82))
                 .fixedSize(horizontal: false, vertical: true)
 
             if let err = bridge.lastError, !err.isEmpty {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Color.orange)
+                        .compatForegroundStyle(Color.orange)
                     Text(err)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Color.white)
+                        .compatForegroundStyle(Color.white)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 6)
-                .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .compatBackground(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
             if let udid = bridge.currentStatus.udid, !udid.isEmpty, bridge.currentStatus.isLive {
                 HStack(spacing: 4) {
                     Text("UDID:")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                     Text(udid)
                         .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .compatForegroundStyle(Color.white.opacity(0.75))
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -124,11 +126,11 @@ public struct LocalDevStatusCard: View {
                             Text("Mở app LocalDev")
                                 .font(.system(size: 11.5, weight: .bold))
                         }
-                        .foregroundStyle(.black)
+                        .compatForegroundStyle(Color.black)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 9)
                         .frame(maxWidth: .infinity)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .compatBackground(Color.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 11, showRimHighlight: false))
 
@@ -143,16 +145,16 @@ public struct LocalDevStatusCard: View {
                             Text(bridge.currentStatus.code == 1 ? "Đổi Pairing" : "Chọn Pairing")
                                 .font(.system(size: 11.5, weight: .bold))
                         }
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 9)
                         .frame(maxWidth: .infinity)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                        .overlay {
+                        .compatMaterialBackground(.ultraThin, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .compatOverlay {
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
                                 .fill(DevUIStyle.cardElevated.opacity(0.75))
                         }
-                        .overlay { SpecularRimBorder(cornerRadius: 11) }
+                        .compatOverlay { SpecularRimBorder(cornerRadius: 11) }
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 11))
                 }
@@ -166,18 +168,18 @@ public struct LocalDevStatusCard: View {
                     } label: {
                         Text("Cấp quyền Mạng cục bộ trong Cài Đặt")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
-                            .background(Color.red.opacity(0.28), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay { SpecularRimBorder(cornerRadius: 11, color: Color.red, topOpacity: 0.35, midOpacity: 0.10, bottomOpacity: 0.02) }
+                            .compatBackground(Color.red.opacity(0.28), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .compatOverlay { SpecularRimBorder(cornerRadius: 11, color: Color.red, topOpacity: 0.35, midOpacity: 0.10, bottomOpacity: 0.02) }
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 11))
                 }
             }
         }
         .padding(14)
-        .background {
+        .compatBackground {
             ZStack(alignment: .topLeading) {
                 DevUIStyle.cardBase
                 RadialGradient(
@@ -189,7 +191,7 @@ public struct LocalDevStatusCard: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
+        .compatOverlay {
             SpecularRimBorder(
                 cornerRadius: 20,
                 color: statusColor,

@@ -7,7 +7,7 @@ private enum WallpaperPickerPolicy {
 }
 
 struct WallpaperLabView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @Environment(\.appLanguage) private var language
     @State private var report: WallpaperAccessReport?
     @State private var accessError: String?
@@ -31,7 +31,7 @@ struct WallpaperLabView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 Section {
                     wallpaperHeading
@@ -42,14 +42,13 @@ struct WallpaperLabView: View {
                 packagesSection
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background { AppPageBackground() }
+            .compatScrollContentBackgroundHidden()
+            .compatBackground { AppPageBackground() }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.pageBackground.opacity(0.92), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
             .toolbar { toolbarContent }
-            .overlay { busyOverlay }
+            .compatOverlay { busyOverlay }
             .alert(item: $alert, content: alertContent)
             .sheet(isPresented: $showImporter) {
                 FileDocumentPicker(
@@ -66,7 +65,7 @@ struct WallpaperLabView: View {
                 )
                 .ignoresSafeArea()
             }
-            .navigationDestination(isPresented: $showSimulatedPackageDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedPackageDetail) {
                 if let package = packages.first {
                     WallpaperPackageDetailView(
                         package: package,
@@ -103,10 +102,10 @@ struct WallpaperLabView: View {
                 Text("Quản lý hình nền")
                     .font(.system(size: 23, weight: .bold, design: .rounded))
                     .tracking(-0.45)
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 Text("Kiểm tra quyền truy cập và gói đã nhập")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
             }
             Spacer(minLength: 0)
         }
@@ -114,7 +113,7 @@ struct WallpaperLabView: View {
     }
 
     private var accessSection: some View {
-        Section {
+        Section(header: Text(language.text("wallpaper.access"))) {
             if let report {
                 HStack {
                     Label(
@@ -125,11 +124,11 @@ struct WallpaperLabView: View {
                             ? "checkmark.shield.fill"
                             : "exclamationmark.triangle.fill"
                     )
-                    .foregroundStyle(report.canInstall ? Color.green : Color.orange)
+                    .compatForegroundStyle(report.canInstall ? Color.green : Color.orange)
                     Spacer()
                     Text("ĐÃ KIỂM TRA")
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
+                        .font(.system(.caption, design: .monospaced))
+                        .compatForegroundStyle(Color.secondary)
                 }
                 Text(
                     language.text(
@@ -139,11 +138,11 @@ struct WallpaperLabView: View {
                         Int64(report.descriptorCount)
                     )
                 )
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .font(.system(.caption, design: .monospaced))
+                .compatForegroundStyle(Color.secondary)
             } else if let accessError {
                 Label(accessError, systemImage: "xmark.shield.fill")
-                    .foregroundStyle(.red)
+                    .compatForegroundStyle(Color.red)
                 Button(language.text("wallpaper.try_again")) { checkAccess() }
             } else {
                 HStack(spacing: 10) {
@@ -151,30 +150,33 @@ struct WallpaperLabView: View {
                     Text(language.text("wallpaper.checking"))
                 }
             }
-        } header: { Text(language.text("wallpaper.access")) }
+        }
     }
 
     private var packagesSection: some View {
-        Section {
+        Section(
+            header: Text(language.text("wallpaper.packages")),
+            footer: Text(language.text("wallpaper.after_apply_guide"))
+        ) {
             if packages.isEmpty {
                 VStack(spacing: 10) {
-                    Image(systemName: "photo.badge.plus")
+                    Image(systemName: CompatSymbol.resolve("photo.badge.plus"))
                         .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                        .foregroundStyle(AppTheme.accent)
+                        .compatForegroundStyle(AppTheme.accent)
                     Text(language.text("wallpaper.empty_packages"))
                         .font(.headline)
                     Text(language.text("wallpaper.empty_packages_message"))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                         .multilineTextAlignment(.center)
                     Button(language.text("wallpaper.import")) { showImporter = true }
-                        .buttonStyle(.bordered)
+                        .compatButtonStyle(.bordered)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
             } else {
                 ForEach(packages) { package in
-                    NavigationLink {
+                    NavigationLink(destination:
                         WallpaperPackageDetailView(
                             package: package,
                             canInstall: report?.canInstall == true && !isBusy,
@@ -182,17 +184,13 @@ struct WallpaperLabView: View {
                                 alert = WallpaperLabAlert(kind: .install(package))
                             }
                         )
-                    } label: {
+                    ) {
                         packageRow(package)
                     }
                     .listRowBackground(AppTheme.consoleBackground.opacity(0.88))
-                    .listRowSeparator(.hidden)
+                    .compatListRowSeparatorHidden()
                 }
             }
-        } header: {
-            Text(language.text("wallpaper.packages"))
-        } footer: {
-            Text(language.text("wallpaper.after_apply_guide"))
         }
     }
 
@@ -202,7 +200,7 @@ struct WallpaperLabView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(package.displayName)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .compatForegroundStyle(Color.primary)
                     .lineLimit(1)
                 Text(
                     language.text(
@@ -212,7 +210,7 @@ struct WallpaperLabView: View {
                     )
                 )
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .compatForegroundStyle(Color.secondary)
             }
         }
         .contentShape(Rectangle())
@@ -223,7 +221,7 @@ struct WallpaperLabView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             Button {
-                dismiss()
+                presentationMode.wrappedValue.dismiss()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
@@ -231,7 +229,7 @@ struct WallpaperLabView: View {
                     Text("Trang chủ")
                         .font(.system(size: 15, weight: .semibold))
                 }
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
             }
         }
         ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -266,7 +264,7 @@ struct WallpaperLabView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .compatMaterialBackground(.regular, in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }
@@ -490,47 +488,45 @@ private struct WallpaperPackageDetailView: View {
                             sizeText(package.payload.totalBytes)
                         ))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                         Text(language.text(
                             "wallpaper.package_files",
                             Int64(package.payload.fileCount)
                         ))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     }
                 }
                 .padding(.vertical, 6)
             }
 
-            Section(language.text("wallpaper.package_details")) {
+            Section(header: Text(language.text("wallpaper.package_details"))) {
                 ForEach(package.payload.descriptors) { descriptor in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(descriptor.directoryURL.lastPathComponent)
                             .font(.body.weight(.semibold))
                         Text(descriptor.extensionIdentifier)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .font(.system(.caption, design: .monospaced))
+                            .compatForegroundStyle(Color.secondary)
                             .lineLimit(2)
                         Text(
                             "\(descriptor.fileCount) · \(sizeText(descriptor.byteCount))"
                         )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     }
                     .padding(.vertical, 3)
                 }
             }
 
-            Section {
+            Section(footer: Text(language.text("wallpaper.after_apply_guide"))) {
                 Button(action: onApply) {
                     Text(language.text("wallpaper.install"))
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .compatButtonStyle(.borderedProminent)
                 .disabled(!canInstall)
-            } footer: {
-                Text(language.text("wallpaper.after_apply_guide"))
             }
         }
         .listStyle(.insetGrouped)
@@ -545,7 +541,7 @@ private struct WallpaperPackageDetailView: View {
 
 struct InstalledWallpaperPackageDetailView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @State private var report: WallpaperAccessReport?
     @State private var isBusy = true
     @State private var operationKey = "wallpaper.checking"
@@ -562,7 +558,7 @@ struct InstalledWallpaperPackageDetailView: View {
                 alert = InstalledWallpaperAlert(kind: .confirmInstall)
             }
         )
-        .overlay { busyOverlay }
+        .compatOverlay { busyOverlay }
         .alert(item: $alert, content: alertContent)
         .onAppear(perform: checkAccess)
     }
@@ -579,8 +575,8 @@ struct InstalledWallpaperPackageDetailView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
-                .background(
-                    .regularMaterial,
+                .compatMaterialBackground(
+                    .regular,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
             }
@@ -614,7 +610,7 @@ struct InstalledWallpaperPackageDetailView: View {
                         : "wallpaper.install_done_manual"
                 )),
                 dismissButton: .default(Text(language.text("common.ok"))) {
-                    dismiss()
+                    presentationMode.wrappedValue.dismiss()
                 }
             )
         case .failure(let message):
@@ -711,7 +707,7 @@ struct WallpaperResetSettingsView: View {
 
     var body: some View {
         List {
-            Section(language.text("wallpaper.access")) {
+            Section(header: Text(language.text("wallpaper.access"))) {
                 if let report {
                     Label(
                         language.text(
@@ -723,23 +719,23 @@ struct WallpaperResetSettingsView: View {
                             ? "checkmark.shield.fill"
                             : "exclamationmark.triangle.fill"
                     )
-                    .foregroundStyle(report.canInstall ? Color.green : Color.orange)
-                    LabeledContent(language.text("wallpaper.custom_count")) {
+                    .compatForegroundStyle(report.canInstall ? Color.green : Color.orange)
+                    CompatLabeledContent(language.text("wallpaper.custom_count")) {
                         Text("\(report.customDescriptorCount)")
-                            .monospacedDigit()
+                            .compatMonospacedDigit()
                     }
                 } else if !isBusy {
                     Label(
                         language.text("wallpaper.error.access"),
                         systemImage: "xmark.shield.fill"
                     )
-                    .foregroundStyle(.red)
+                    .compatForegroundStyle(Color.red)
                 }
             }
 
             if let report, report.customDescriptorCount > 0 {
-                Section {
-                    Button(role: .destructive) {
+                Section(footer: Text(language.text("wallpaper.reset_footer"))) {
+                    CompatRoleButton(role: .destructive) {
                         alert = WallpaperResetAlert(kind: .confirm)
                     } label: {
                         Label(
@@ -748,23 +744,21 @@ struct WallpaperResetSettingsView: View {
                         )
                     }
                     .disabled(isBusy || !report.canInstall)
-                } footer: {
-                    Text(language.text("wallpaper.reset_footer"))
                 }
             } else if report != nil {
                 Section {
                     VStack(spacing: 10) {
-                        Image(systemName: "photo.stack")
+                        Image(systemName: CompatSymbol.resolve("photo.stack"))
                             .font(.system(
                                 size: AppTheme.emptyIconSize,
                                 weight: .light
                             ))
-                            .foregroundStyle(AppTheme.accent)
+                            .compatForegroundStyle(AppTheme.accent)
                         Text(language.text("wallpaper.no_custom_title"))
                             .font(.headline)
                         Text(language.text("wallpaper.no_custom_message"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .compatForegroundStyle(Color.secondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -784,7 +778,7 @@ struct WallpaperResetSettingsView: View {
                 .accessibilityLabel(language.text("wallpaper.try_again"))
             }
         }
-        .overlay { busyOverlay }
+        .compatOverlay { busyOverlay }
         .alert(item: $alert, content: alertContent)
         .onAppear(perform: checkAccess)
     }
@@ -801,8 +795,8 @@ struct WallpaperResetSettingsView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
-                .background(
-                    .regularMaterial,
+                .compatMaterialBackground(
+                    .regular,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
             }

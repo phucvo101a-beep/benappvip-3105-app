@@ -39,7 +39,7 @@ struct ContentView: View {
                 compactLayout
             }
         }
-        .tint(AppTheme.accent)
+        .compatTint(AppTheme.accent)
         .preferredColorScheme(.dark)
         .imageScale(.medium)
         .onChange(of: patchDraftCoordinator.request?.id) { requestID in
@@ -85,7 +85,7 @@ struct ContentView: View {
     }
 
     private var regularLayout: some View {
-        NavigationSplitView {
+        CompatNavigationSplitView {
             List {
                 ForEach(featureVisibility.visibleSections) { section in
                     Button {
@@ -93,8 +93,8 @@ struct ContentView: View {
                             selectSection(section.rawValue)
                         }
                     } label: {
-                        Label(language.text(section.titleKey), systemImage: section.systemImage)
-                            .fontWeight(section.rawValue == tabNavigation.selectedTab ? .semibold : .regular)
+                        Label(language.text(section.titleKey), systemImage: CompatSymbol.resolve(section.systemImage))
+                            .font(.system(size: 16, weight: section.rawValue == tabNavigation.selectedTab ? .semibold : .regular))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                     }
@@ -110,12 +110,10 @@ struct ContentView: View {
                 }
             }
             .navigationTitle(AppBrand.name)
-            .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
             sectionContent(selectedVisibleSection)
                 .id(selectedVisibleSection.rawValue)
         }
-        .navigationSplitViewStyle(.balanced)
         .patchStorePresentation(patchStore)
     }
 
@@ -224,10 +222,10 @@ private struct StudioTabBar: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.42))
+                    .compatForegroundStyle(isSelected ? Color.white : Color.white.opacity(0.42))
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .overlay(alignment: .top) {
+                    .compatOverlay(alignment: .top) {
                         if isSelected {
                             Capsule()
                                 .fill(Color.white.opacity(0.92))
@@ -237,11 +235,11 @@ private struct StudioTabBar: View {
                                 .matchedGeometryEffect(id: "DOCK_TOP_BAR", in: selectionNamespace)
                         }
                     }
-                    .background {
+                    .compatBackground {
                         if isSelected {
                             Capsule()
                                 .fill(Color.white.opacity(0.10))
-                                .overlay {
+                                .compatOverlay {
                                     Capsule()
                                         .strokeBorder(
                                             LinearGradient(
@@ -268,34 +266,34 @@ private struct StudioTabBar: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
         .frame(height: 58)
-        .background {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    Capsule()
-                        .fill(DevUIStyle.dockTint.opacity(0.75))
-                }
-                .overlay {
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                stops: [
-                                    .init(color: Color.white.opacity(0.20), location: 0.0),
-                                    .init(color: Color.white.opacity(0.06), location: 0.45),
-                                    .init(color: Color.white.opacity(0.02), location: 1.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 0.75
-                        )
-                }
-                .shadow(color: .black.opacity(0.55), radius: 18, y: 10)
+        .compatBackground {
+            ZStack {
+                CompatMaterialView(kind: .ultraThin)
+                    .clipShape(Capsule())
+                Capsule()
+                    .fill(DevUIStyle.dockTint.opacity(0.75))
+            }
+            .compatOverlay {
+                Capsule()
+                    .strokeBorder(
+                        LinearGradient(
+                            stops: [
+                                .init(color: Color.white.opacity(0.20), location: 0.0),
+                                .init(color: Color.white.opacity(0.06), location: 0.45),
+                                .init(color: Color.white.opacity(0.02), location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.75
+                    )
+            }
+            .shadow(color: .black.opacity(0.55), radius: 18, y: 10)
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background {
+        .compatBackground {
             LinearGradient(
                 colors: [DevUIStyle.canvas.opacity(0), DevUIStyle.canvas.opacity(0.88)],
                 startPoint: .top,

@@ -39,33 +39,34 @@ struct FilesTabStrip: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
                 .accessibilityLabel(language.text("browser.new_tab"))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
         }
         .background(AppTheme.consoleBackground.opacity(0.92))
-        .overlay(alignment: .bottom) {
+        .compatOverlay(alignment: .bottom) {
             Rectangle().fill(AppTheme.hairline).frame(height: 1)
         }
-        .alert(
+        .compatTextPromptAlert(
             language.text("browser.rename_tab"),
-            isPresented: renamePresentation
-        ) {
-            TextField(language.text("browser.tab_name"), text: $renameText)
-            Button(language.text("common.cancel"), role: .cancel) {
-                renameTargetID = nil
-            }
-            Button(language.text("common.done")) {
+            isPresented: renamePresentation,
+            message: language.text("browser.tab_name_message"),
+            text: $renameText,
+            placeholder: language.text("browser.tab_name"),
+            confirmTitle: language.text("common.done"),
+            cancelTitle: language.text("common.cancel"),
+            onConfirm: {
                 if let renameTargetID {
                     session.renameTab(renameTargetID, to: renameText)
                 }
                 renameTargetID = nil
+            },
+            onCancel: {
+                renameTargetID = nil
             }
-        } message: {
-            Text(language.text("browser.tab_name_message"))
-        }
+        )
     }
 
     private func tabItem(_ tab: FilesTabState) -> some View {
@@ -95,8 +96,8 @@ struct FilesTabStrip: View {
             .buttonStyle(.plain)
             .accessibilityLabel(language.text("browser.close_tab"))
         }
-        .foregroundStyle(isSelected ? AppTheme.accent : Color.secondary)
-        .background(
+        .compatForegroundStyle(isSelected ? AppTheme.accent : Color.secondary)
+        .compatBackground(
             LinearGradient(
                 colors: isSelected
                     ? [AppTheme.accent.opacity(0.18), AppTheme.accent.opacity(0.08)]
@@ -106,7 +107,7 @@ struct FilesTabStrip: View {
             ),
             in: RoundedRectangle(cornerRadius: 11, style: .continuous)
         )
-        .overlay {
+        .compatOverlay {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(Color.white.opacity(isSelected ? 0.16 : 0.07), lineWidth: 1)
         }
@@ -119,9 +120,9 @@ struct FilesTabStrip: View {
             Button {
                 session.closeOtherTabs(keeping: tab.id)
             } label: {
-                Label(language.text("browser.close_other_tabs"), systemImage: "square.on.square.dashed")
+                Label(language.text("browser.close_other_tabs"), systemImage: CompatSymbol.resolve("square.on.square.dashed"))
             }
-            Button(role: .destructive) {
+            CompatRoleButton(role: .destructive) {
                 session.closeTab(tab.id)
             } label: {
                 Label(language.text("browser.close_tab"), systemImage: "xmark")

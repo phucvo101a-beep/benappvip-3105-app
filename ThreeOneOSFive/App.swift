@@ -139,7 +139,7 @@ private struct SecurityGateRootView: View {
                 appState.detectSupport()
             }
         }
-        .task {
+        .compatTask {
             keyAuth.startBootstrapIfNeeded()
         }
         .onChange(of: scenePhase) { phase in

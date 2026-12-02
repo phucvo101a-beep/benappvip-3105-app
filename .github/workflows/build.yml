@@ -135,7 +135,7 @@ jobs:
           set -euo pipefail
           rustup target add aarch64-apple-ios
           rustup component add clippy || true
-          export IPHONEOS_DEPLOYMENT_TARGET=16.0
+          export IPHONEOS_DEPLOYMENT_TARGET=14.0
           cd "$STAGE/sec_core"
           cargo check --target aarch64-apple-ios
           if cargo clippy --version >/dev/null 2>&1; then
@@ -212,9 +212,12 @@ jobs:
           # Replace any Xcode-copied .3105 files with V4 encrypted versions from staging
           cp -f "$STAGE"/*.3105 "$APP/" 2>/dev/null || true
 
-          # Ad-hoc sign bundled dylib and app with App Group entitlements so
-          # iOS 26/27 worse_query and sideloaders preserve application-groups.
-          codesign -f -s - "$APP/Frameworks/libsec_core.dylib"
+          # Ad-hoc sign all bundled frameworks/dylibs (e.g. libsec_core.dylib,
+          # Xcode-bundled libswift_Concurrency.dylib for iOS 14+) and the app
+          # with App Group entitlements so sideloaders preserve application-groups.
+          for fw in "$APP/Frameworks"/*.dylib "$APP/Frameworks"/*.framework; do
+            [ -e "$fw" ] && codesign -f -s - "$fw"
+          done
           codesign -f -s - --entitlements "$STAGE/ThreeOneOSFive/ThreeOneOSFive.entitlements" "$APP"
           codesign --verify --deep --strict "$APP"
           codesign -d --entitlements :- "$APP" 2>&1 | grep -q "com.apple.security.application-groups"

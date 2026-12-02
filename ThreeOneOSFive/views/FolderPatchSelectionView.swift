@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FolderPatchSelectionView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     let containerRoot: URL
     let folder: URL
     let onCreate: ([PatchDraftCandidate]) -> Void
@@ -17,7 +17,7 @@ struct FolderPatchSelectionView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Group {
                 if isLoading {
                     ProgressView(language.text("patch.folder_scanning"))
@@ -25,12 +25,12 @@ struct FolderPatchSelectionView: View {
                     VStack(spacing: 10) {
                         Image(systemName: "folder")
                             .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                            .foregroundStyle(.secondary)
+                            .compatForegroundStyle(Color.secondary)
                         Text(language.text("patch.folder_empty"))
                             .font(.headline)
                         Text(language.text("patch.folder_empty_message"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .compatForegroundStyle(Color.secondary)
                             .multilineTextAlignment(.center)
                     }
                     .padding()
@@ -42,12 +42,12 @@ struct FolderPatchSelectionView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(language.text("common.cancel")) { dismiss() }
+                    Button(language.text("common.cancel")) { presentationMode.wrappedValue.dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("patch.add_selected")) {
                         let selection = selectedCandidates
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                         onCreate(selection)
                     }
                     .disabled(selectedIDs.isEmpty)
@@ -56,7 +56,7 @@ struct FolderPatchSelectionView: View {
                     Button(selectionActionTitle, action: toggleAll)
                 }
             }
-            .task { loadCandidates() }
+            .compatTask { loadCandidates() }
         }
     }
 
@@ -69,27 +69,31 @@ struct FolderPatchSelectionView: View {
                         systemImage: "exclamationmark.triangle.fill"
                     )
                     .font(.subheadline)
-                    .foregroundStyle(.red)
+                    .compatForegroundStyle(Color.red)
                 }
             }
 
-            Section {
+            Section(
+                header: Text(language.text("patch.selected_count", Int64(selectedIDs.count)))
+                    .textCase(nil),
+                footer: Text(language.text("patch.folder_selection_footer"))
+            ) {
                 ForEach(candidates) { candidate in
                     Button {
                         toggle(candidate)
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "doc.fill")
-                                .foregroundStyle(AppTheme.accent)
+                                .compatForegroundStyle(AppTheme.accent)
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(candidate.url.lastPathComponent)
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.primary)
+                                    .compatForegroundStyle(Color.primary)
                                     .lineLimit(1)
                                 Text(candidate.relativePath)
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .compatForegroundStyle(Color.secondary)
                                     .lineLimit(2)
                             }
                             Spacer(minLength: 8)
@@ -97,7 +101,7 @@ struct FolderPatchSelectionView: View {
                                 Image(systemName: selectedIDs.contains(candidate.id)
                                       ? "checkmark.circle.fill"
                                       : "circle")
-                                    .foregroundStyle(selectedIDs.contains(candidate.id)
+                                    .compatForegroundStyle(selectedIDs.contains(candidate.id)
                                                      ? AppTheme.accent
                                                      : Color.secondary)
                                 Text(ByteCountFormatter.string(
@@ -105,18 +109,13 @@ struct FolderPatchSelectionView: View {
                                     countStyle: .file
                                 ))
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .compatForegroundStyle(Color.secondary)
                             }
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
-            } header: {
-                Text(language.text("patch.selected_count", Int64(selectedIDs.count)))
-                    .textCase(nil)
-            } footer: {
-                Text(language.text("patch.folder_selection_footer"))
             }
         }
         .listStyle(.plain)

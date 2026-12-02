@@ -1,6 +1,8 @@
 import Foundation
 
 enum ExploitSupportPolicy {
+    static let verifiedIOS14Range = "14.0–14.8.1"
+    static let verifiedIOS15Range = "15.0–15.8.x"
     static let verifiedIOS16Range = "16.0–16.7.x"
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.10"
@@ -54,7 +56,7 @@ enum ExploitSupportPolicy {
     }
 
     static func isSupported(major: Int, minor: Int, patch: Int, build: String) -> Bool {
-        if major >= 16 && major <= 27 {
+        if major >= 14 && major <= 27 {
             if major == 27 {
                 // iOS 27.0–27.3 beta 1 (24C5037i): supported.
                 // iOS 27.3 beta 2 (24C5049d) and later: worse_query patched.

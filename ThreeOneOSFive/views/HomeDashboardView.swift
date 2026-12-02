@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HomeDashboardView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sizeCategory) private var sizeCategory
     @ObservedObject private var keyAuth = KeyAuthManager.shared
     @State private var showCleaner = false
     @State private var showWallpaper = false
@@ -18,7 +18,7 @@ struct HomeDashboardView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     heading
@@ -34,12 +34,12 @@ struct HomeDashboardView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 92)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .compatScrollDismissesKeyboard(.immediately)
             .appTopSafeAreaBlur()
-            .background { AppPageBackground() }
+            .compatBackground { AppPageBackground() }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            .compatHideNavigationBarToolbar()
             .sheet(isPresented: $showCleaner) {
                 CleanerView()
             }
@@ -63,14 +63,14 @@ struct HomeDashboardView: View {
                 Text(AppBrand.name)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .tracking(-0.35)
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
 
                 Text("CONTROL CENTER")
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .tracking(1.8)
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
             }
 
             Spacer(minLength: 0)
@@ -80,16 +80,16 @@ struct HomeDashboardView: View {
                     Label("Cài đặt", systemImage: "gearshape")
                 }
                 Button(action: onOpenLogs) {
-                    Label("Nhật ký hoạt động", systemImage: "apple.terminal")
+                    Label("Nhật ký hoạt động", systemImage: CompatSymbol.resolve("apple.terminal"))
                 }
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.88))
+                    .compatForegroundStyle(Color.white.opacity(0.88))
                     .frame(width: 38, height: 38)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay { Circle().fill(DevUIStyle.cardElevated.opacity(0.62)) }
-                    .overlay {
+                    .compatMaterialBackground(.ultraThin, in: Circle())
+                    .compatOverlay { Circle().fill(DevUIStyle.cardElevated.opacity(0.62)) }
+                    .compatOverlay {
                         Circle()
                             .strokeBorder(
                                 LinearGradient(
@@ -118,12 +118,12 @@ struct HomeDashboardView: View {
             HStack(spacing: 10) {
                 Image(systemName: "key.fill")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
                     .shadow(color: AppTheme.accent.opacity(0.28), radius: 6, y: 1)
 
                 Text(keyAuth.currentKey.isEmpty ? "Chưa kích hoạt" : keyAuth.currentKey)
                     .font(.system(size: 11.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(1)
                     .truncationMode(.tail)
 
@@ -132,11 +132,11 @@ struct HomeDashboardView: View {
                 Text(keyAuth.isPermanent ? "VĨNH VIỄN" : (keyAuth.remainingCountdownText.isEmpty ? "ĐANG KIỂM TRA" : keyAuth.remainingCountdownText))
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .tracking(0.6)
-                    .foregroundStyle(keyAuth.isPermanent ? AppTheme.accentSoft : (keyAuth.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
+                    .compatForegroundStyle(keyAuth.isPermanent ? AppTheme.accentSoft : (keyAuth.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(DevUIStyle.recessedSlot.opacity(0.85), in: Capsule())
-                    .overlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
+                    .compatBackground(DevUIStyle.recessedSlot.opacity(0.85), in: Capsule())
+                    .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
 
                 HStack(spacing: 3) {
                     Text("Xem")
@@ -144,11 +144,11 @@ struct HomeDashboardView: View {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9.5, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .background(
+            .compatBackground(
                 LinearGradient(
                     colors: [
                         Color(red: 20.0 / 255.0, green: 22.0 / 255.0, blue: 29.0 / 255.0),
@@ -159,7 +159,7 @@ struct HomeDashboardView: View {
                 ),
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
-            .overlay { SpecularRimBorder(cornerRadius: 16) }
+            .compatOverlay { SpecularRimBorder(cornerRadius: 16) }
             .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 16))
@@ -180,33 +180,33 @@ struct HomeDashboardView: View {
                         Text("SYSTEM TELEMETRY")
                             .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                             .tracking(1.6)
-                            .foregroundStyle(AppTheme.accentSoft)
+                            .compatForegroundStyle(AppTheme.accentSoft)
                         Spacer()
                         AppStatusPill(title: "SẴN SÀNG", tint: AppTheme.success, usePulseLED: true)
                     }
 
                     Text("Kiểm soát thiết bị & dữ liệu")
-                        .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 19 : 21, weight: .bold, design: .rounded))
+                        .font(.system(size: sizeCategory.isAccessibilityCategory ? 19 : 21, weight: .bold, design: .rounded))
                         .tracking(-0.45)
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.78)
 
                     HStack(spacing: 8) {
                         HStack(spacing: 6) {
-                            Image(systemName: "iphone.gen3")
+                            Image(systemName: CompatSymbol.resolve("iphone.gen3"))
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(AppTheme.accentSoft)
+                                .compatForegroundStyle(AppTheme.accentSoft)
                             Text(AppInfo.hardwareDisplayName)
-                                .foregroundStyle(.white.opacity(0.92))
+                                .compatForegroundStyle(Color.white.opacity(0.92))
                             Text("|")
-                                .foregroundStyle(Color.white.opacity(0.20))
+                                .compatForegroundStyle(Color.white.opacity(0.20))
                             Text("iOS \(AppInfo.osVersion)")
-                                .foregroundStyle(AppTheme.accentSoft)
+                                .compatForegroundStyle(AppTheme.accentSoft)
                             Text("|")
-                                .foregroundStyle(Color.white.opacity(0.20))
+                                .compatForegroundStyle(Color.white.opacity(0.20))
                             Text(AppInfo.osBuild)
-                                .foregroundStyle(AppTheme.subduedText)
+                                .compatForegroundStyle(AppTheme.subduedText)
                         }
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .lineLimit(1)
@@ -216,12 +216,12 @@ struct HomeDashboardView: View {
 
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(AppTheme.subduedText)
+                            .compatForegroundStyle(AppTheme.subduedText)
                     }
                     .padding(.horizontal, 11)
                     .padding(.vertical, 8)
-                    .background(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay {
+                    .compatBackground(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .compatOverlay {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.75)
                     }
@@ -231,7 +231,7 @@ struct HomeDashboardView: View {
             }
             .frame(minHeight: 118)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { SpecularRimBorder(cornerRadius: 20) }
+            .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
             .shadow(color: .black.opacity(0.32), radius: 14, y: 6)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 20))
@@ -317,18 +317,18 @@ struct HomeDashboardView: View {
                     .frame(width: 2.5, height: 28)
                     .shadow(color: AppTheme.success.opacity(0.45), radius: 4)
 
-                Image(systemName: "shield.lefthalf.filled")
+                Image(systemName: CompatSymbol.resolve("shield.lefthalf.filled"))
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(AppTheme.success)
+                    .compatForegroundStyle(AppTheme.success)
                     .shadow(color: AppTheme.success.opacity(0.25), radius: 6, y: 1)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Dọn dẹp & bảo trì")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text("Quét bộ nhớ tạm trong phạm vi an toàn")
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                         .lineLimit(1)
                 }
 
@@ -336,15 +336,15 @@ struct HomeDashboardView: View {
 
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(AppTheme.subduedText.opacity(0.8))
+                    .compatForegroundStyle(AppTheme.subduedText.opacity(0.8))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
-            .background(
+            .compatBackground(
                 DevUIStyle.cardBase,
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
-            .overlay { SpecularRimBorder(cornerRadius: 20) }
+            .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
             .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 20))
@@ -358,7 +358,7 @@ struct HomeDashboardView: View {
             Text("PHUCVN IPA DEV")
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                 .tracking(1.6)
-                .foregroundStyle(AppTheme.subduedText.opacity(0.6))
+                .compatForegroundStyle(AppTheme.subduedText.opacity(0.6))
             Capsule()
                 .fill(AppTheme.accentSoft.opacity(0.35))
                 .frame(width: 20, height: 1.5)
@@ -377,14 +377,14 @@ private struct HomeToolCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
-                Image(systemName: symbol)
+                Image(systemName: CompatSymbol.resolve(symbol))
                     .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(tint)
+                    .compatForegroundStyle(tint)
                     .shadow(color: tint.opacity(0.25), radius: 7, y: 2)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.subduedText.opacity(0.72))
+                    .compatForegroundStyle(AppTheme.subduedText.opacity(0.72))
             }
 
             Spacer(minLength: 0)
@@ -393,29 +393,29 @@ private struct HomeToolCard: View {
                 Text(title)
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .tracking(-0.15)
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 Text(detail)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
         .padding(14)
-        .background(alignment: .bottomTrailing) {
-            Image(systemName: symbol)
+        .compatBackground(alignment: .bottomTrailing) {
+            Image(systemName: CompatSymbol.resolve(symbol))
                 .font(.system(size: 56, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.035))
+                .compatForegroundStyle(Color.white.opacity(0.035))
                 .rotationEffect(.degrees(-12))
                 .offset(x: 10, y: 12)
                 .allowsHitTesting(false)
         }
         .background(DevUIStyle.cardBase)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { SpecularRimBorder(cornerRadius: 20) }
+        .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
         .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
     }
 }

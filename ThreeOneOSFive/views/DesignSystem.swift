@@ -119,25 +119,49 @@ struct DotMatrixBackground: View {
     var opacity: Double = 0.045
 
     var body: some View {
-        Canvas { context, size in
-            guard size.width > 0, size.height > 0 else { return }
-            let cols = Int(size.width / spacing) + 1
-            let rows = Int(size.height / spacing) + 1
-            let startX = (size.width - CGFloat(cols - 1) * spacing) * 0.5
-            let startY = (size.height - CGFloat(rows - 1) * spacing) * 0.5
-            let shading = GraphicsContext.Shading.color(Color.white.opacity(opacity))
-            for r in 0..<rows {
-                for c in 0..<cols {
-                    let x = startX + CGFloat(c) * spacing - dotSize * 0.5
-                    let y = startY + CGFloat(r) * spacing - dotSize * 0.5
-                    context.fill(
-                        Path(ellipseIn: CGRect(x: x, y: y, width: dotSize, height: dotSize)),
-                        with: shading
-                    )
+        Group {
+            if #available(iOS 15.0, *) {
+                Canvas { context, size in
+                    guard size.width > 0, size.height > 0 else { return }
+                    let cols = Int(size.width / spacing) + 1
+                    let rows = Int(size.height / spacing) + 1
+                    let startX = (size.width - CGFloat(cols - 1) * spacing) * 0.5
+                    let startY = (size.height - CGFloat(rows - 1) * spacing) * 0.5
+                    let shading = GraphicsContext.Shading.color(Color.white.opacity(opacity))
+                    for r in 0..<rows {
+                        for c in 0..<cols {
+                            let x = startX + CGFloat(c) * spacing - dotSize * 0.5
+                            let y = startY + CGFloat(r) * spacing - dotSize * 0.5
+                            context.fill(
+                                Path(ellipseIn: CGRect(x: x, y: y, width: dotSize, height: dotSize)),
+                                with: shading
+                            )
+                        }
+                    }
+                }
+            } else {
+                GeometryReader { proxy in
+                    let w = proxy.size.width
+                    let h = proxy.size.height
+                    Path { path in
+                        guard w > 0, h > 0 else { return }
+                        let cols = Int(w / spacing) + 1
+                        let rows = Int(h / spacing) + 1
+                        let startX = (w - CGFloat(cols - 1) * spacing) * 0.5
+                        let startY = (h - CGFloat(rows - 1) * spacing) * 0.5
+                        for r in 0..<rows {
+                            for c in 0..<cols {
+                                let x = startX + CGFloat(c) * spacing - dotSize * 0.5
+                                let y = startY + CGFloat(r) * spacing - dotSize * 0.5
+                                path.addEllipse(in: CGRect(x: x, y: y, width: dotSize, height: dotSize))
+                            }
+                        }
+                    }
+                    .fill(Color.white.opacity(opacity))
                 }
             }
         }
-        .mask {
+        .compatMask {
             RadialGradient(
                 colors: [Color.white, Color.white.opacity(0.45), .clear],
                 center: .center,
@@ -210,7 +234,7 @@ struct PulseLED: View {
             .fill(color)
             .frame(width: size, height: size)
             .shadow(color: color.opacity(0.65), radius: 3)
-            .overlay {
+            .compatOverlay {
                 if !reduceMotion && isAnimated {
                     Circle()
                         .stroke(color.opacity(isPulsing ? 0 : 0.65), lineWidth: 1.2)
@@ -237,9 +261,9 @@ struct AppRowIcon: View {
     var glowOpacity: Double = 0.25
 
     var body: some View {
-        Image(systemName: systemName)
+        Image(systemName: CompatSymbol.resolve(systemName))
             .font(.system(size: symbolSize, weight: .semibold))
-            .foregroundStyle(tint)
+            .compatForegroundStyle(tint)
             .shadow(color: tint.opacity(glowOpacity), radius: 6, y: 1)
             .frame(width: frameSize, height: frameSize)
             .accessibilityHidden(true)
@@ -257,7 +281,7 @@ struct AppLogo: View {
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay {
+            .compatOverlay {
                 SpecularRimBorder(
                     cornerRadius: radius,
                     color: .white,
@@ -267,7 +291,7 @@ struct AppLogo: View {
                     lineWidth: 0.75
                 )
             }
-            .overlay {
+            .compatOverlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(
                         LinearGradient(
@@ -290,7 +314,7 @@ struct StudioEyebrow: View {
         Text(text.uppercased())
             .font(.system(size: 9.5, weight: .bold, design: .monospaced))
             .tracking(1.6)
-            .foregroundStyle(AppTheme.accentSoft)
+            .compatForegroundStyle(AppTheme.accentSoft)
             .lineLimit(1)
     }
 }
@@ -304,13 +328,13 @@ struct StudioSectionHeading: View {
             Text(title)
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .tracking(-0.25)
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
             Spacer(minLength: 4)
             if let detail, !detail.isEmpty {
                 Text(detail)
                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                     .tracking(0.8)
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
             }
         }
     }
@@ -334,11 +358,11 @@ struct StudioPanel<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .background(
+            .compatBackground(
                 DevUIStyle.cardBase,
                 in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             )
-            .overlay { SpecularRimBorder(cornerRadius: cornerRadius) }
+            .compatOverlay { SpecularRimBorder(cornerRadius: cornerRadius) }
             .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
     }
 }
@@ -373,21 +397,21 @@ struct BrandIdentityPanel: View {
                 Text(AppBrand.name)
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                     .tracking(-0.35)
-                    .foregroundStyle(.primary)
+                    .compatForegroundStyle(Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text(version)
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
             }
             Spacer(minLength: 0)
-            Image(systemName: "sparkle")
+            Image(systemName: CompatSymbol.resolve("sparkle"))
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
                 .accessibilityHidden(true)
         }
         .padding(16)
-        .background(
+        .compatBackground(
             LinearGradient(
                 colors: [DevUIStyle.cardElevated, DevUIStyle.cardBase],
                 startPoint: .topLeading,
@@ -395,7 +419,7 @@ struct BrandIdentityPanel: View {
             ),
             in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
-        .overlay { SpecularRimBorder(cornerRadius: 20) }
+        .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
         .shadow(color: .black.opacity(0.32), radius: 18, y: 8)
     }
 }
@@ -411,21 +435,21 @@ struct AppStatusPill: View {
             if usePulseLED {
                 PulseLED(color: tint, size: 6)
             } else {
-                Image(systemName: systemName)
+                Image(systemName: CompatSymbol.resolve(systemName))
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(tint)
+                    .compatForegroundStyle(tint)
             }
             Text(title)
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
                 .tracking(0.75)
-                .foregroundStyle(Color.white.opacity(0.95))
+                .compatForegroundStyle(Color.white.opacity(0.95))
                 .lineLimit(1)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay { Capsule().fill(tint.opacity(0.08)) }
-        .overlay { Capsule().strokeBorder(tint.opacity(0.30), lineWidth: 0.75) }
+        .compatMaterialBackground(.ultraThin, in: Capsule())
+        .compatOverlay { Capsule().fill(tint.opacity(0.08)) }
+        .compatOverlay { Capsule().strokeBorder(tint.opacity(0.30), lineWidth: 0.75) }
     }
 }
 
@@ -439,15 +463,15 @@ struct AppRoundActionButton: View {
             DevHaptics.light()
             action()
         } label: {
-            Image(systemName: systemName)
+            Image(systemName: CompatSymbol.resolve(systemName))
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .compatForegroundStyle(Color.white.opacity(0.9))
                 .frame(width: 40, height: 40)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay {
+                .compatMaterialBackground(.ultraThin, in: Circle())
+                .compatOverlay {
                     Circle().fill(DevUIStyle.cardElevated.opacity(0.65))
                 }
-                .overlay {
+                .compatOverlay {
                     Circle()
                         .strokeBorder(
                             LinearGradient(
@@ -490,27 +514,39 @@ struct AppEntranceModifier: ViewModifier {
 /// Sticky top blur & `#050507 -> .clear` gradient fade so scrolled titles never collide with system status bar.
 struct AppTopSafeAreaBlurModifier: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) {
-                Color.clear
-                    .frame(height: 1)
-                    .allowsHitTesting(false)
-                    .background {
-                        VStack(spacing: 0) {
-                            Rectangle()
-                                .fill(.ultraThinMaterial)
-                                .overlay(DevUIStyle.canvas.opacity(0.82))
-                            LinearGradient(
-                                colors: [DevUIStyle.canvas.opacity(0.88), DevUIStyle.canvas.opacity(0.45), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 16)
-                        }
-                        .padding(.bottom, -16)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
+        Group {
+            if #available(iOS 15.0, *) {
+                content
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        topBlurStrip
                     }
+            } else {
+                ZStack(alignment: .top) {
+                    content
+                    topBlurStrip
+                }
+            }
+        }
+    }
+
+    private var topBlurStrip: some View {
+        Color.clear
+            .frame(height: 1)
+            .allowsHitTesting(false)
+            .compatBackground {
+                VStack(spacing: 0) {
+                    CompatMaterialView(kind: .ultraThin)
+                        .compatOverlay { DevUIStyle.canvas.opacity(0.82) }
+                    LinearGradient(
+                        colors: [DevUIStyle.canvas.opacity(0.88), DevUIStyle.canvas.opacity(0.45), .clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 16)
+                }
+                .padding(.bottom, -16)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
             }
     }
 }
@@ -537,7 +573,7 @@ struct TactileButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay {
+            .compatOverlay {
                 if showRimHighlight && configuration.isPressed {
                     SpecularRimBorder(
                         cornerRadius: cornerRadius,

@@ -12,14 +12,14 @@ struct AppUtilityToolbar: ToolbarContent {
                     Label(language.text("settings.title"), systemImage: "gearshape")
                 }
                 Button(action: onOpenLogs) {
-                    Label(language.text("accessibility.open_logs"), systemImage: "apple.terminal")
+                    Label(language.text("accessibility.open_logs"), systemImage: CompatSymbol.resolve("apple.terminal"))
                 }
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
                     .frame(width: 40, height: 40)
-                    .background(
+                    .compatBackground(
                         LinearGradient(
                             colors: [AppTheme.elevatedBackground, AppTheme.consoleBackground],
                             startPoint: .topLeading,
@@ -27,8 +27,8 @@ struct AppUtilityToolbar: ToolbarContent {
                         ),
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
-                    .overlay { StudioGlassHighlight(cornerRadius: 14, intensity: 0.75) }
-                    .overlay {
+                    .compatOverlay { StudioGlassHighlight(cornerRadius: 14, intensity: 0.75) }
+                    .compatOverlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
                     }

@@ -61,7 +61,7 @@ struct PatchProjectsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     projectsHeader
@@ -106,13 +106,13 @@ struct PatchProjectsView: View {
                                 PulseLED(color: hasMaintenance ? Color.orange : AppTheme.success, size: 6, isAnimated: !hasMaintenance)
                                 Text(hasMaintenance ? "Có gói bảo trì" : "Tất cả ổn định")
                                     .font(.system(size: 10, weight: .bold, design: .rounded))
-                                    .foregroundStyle(hasMaintenance ? Color.orange : AppTheme.success)
+                                    .compatForegroundStyle(hasMaintenance ? Color.orange : AppTheme.success)
                             }
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(.ultraThinMaterial, in: Capsule())
-                            .overlay { Capsule().fill((hasMaintenance ? Color.orange : AppTheme.success).opacity(0.08)) }
-                            .overlay { Capsule().strokeBorder((hasMaintenance ? Color.orange : AppTheme.success).opacity(0.28), lineWidth: 0.75) }
+                            .compatMaterialBackground(.ultraThin, in: Capsule())
+                            .compatOverlay { Capsule().fill((hasMaintenance ? Color.orange : AppTheme.success).opacity(0.08)) }
+                            .compatOverlay { Capsule().strokeBorder((hasMaintenance ? Color.orange : AppTheme.success).opacity(0.28), lineWidth: 0.75) }
                         }
                         .padding(.horizontal, 2)
 
@@ -121,8 +121,8 @@ struct PatchProjectsView: View {
                         if categoryPresets.isEmpty {
                             emptyModCategoryCard(for: selectedModCategory)
                                 .padding(14)
-                                .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                                .overlay { SpecularRimBorder(cornerRadius: 20) }
+                                .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
                         } else {
                             let gridColumns = [
                                 GridItem(.flexible(), spacing: 10),
@@ -130,11 +130,11 @@ struct PatchProjectsView: View {
                             ]
                             LazyVGrid(columns: gridColumns, spacing: 10) {
                                 ForEach(Array(categoryPresets.enumerated()), id: \.element.id) { index, mod in
-                                    NavigationLink {
+                                    NavigationLink(destination:
                                         ProxyModPresetDetailView(mod: mod, onModified: {
                                             proxyModRefreshID = UUID()
                                         })
-                                    } label: {
+                                    ) {
                                         tacticalModuleCard(mod, index: index)
                                     }
                                     .buttonStyle(TactileButtonStyle(cornerRadius: 20))
@@ -150,13 +150,12 @@ struct PatchProjectsView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 92)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .background { AppPageBackground() }
+            .compatScrollIndicatorsHidden()
+            .compatScrollDismissesKeyboard(.interactively)
+            .compatBackground { AppPageBackground() }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.pageBackground.opacity(0.92), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.92), visibility: .visible)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
@@ -288,7 +287,7 @@ struct PatchProjectsView: View {
                 }
 #endif
             }
-            .navigationDestination(isPresented: $showSimulatedWallpaperDetail) {
+            .compatNavigationDestination(isPresented: $showSimulatedWallpaperDetail) {
                 if let package = wallpaperPackages.first {
                     InstalledWallpaperPackageDetailView(
                         package: package,
@@ -316,19 +315,19 @@ struct PatchProjectsView: View {
                 Text("Dự án của tôi")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
                     .tracking(-0.5)
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 Text("Tạo mới, nhập và quản lý gói dự án")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
             }
             Spacer(minLength: 4)
             Text(String(format: "%02d", store.items.count + wallpaperPackages.count))
                 .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(DevUIStyle.recessedSlot, in: Capsule())
-                .overlay { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.75) }
+                .compatBackground(DevUIStyle.recessedSlot, in: Capsule())
+                .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.75) }
         }
     }
 
@@ -338,13 +337,13 @@ struct PatchProjectsView: View {
                 HStack(spacing: 8) {
                     itemRow(item)
                         .padding(.vertical, 10)
-                    Button(role: .destructive) {
+                    CompatRoleButton(role: .destructive) {
                         DevHaptics.light()
                         store.delete(item)
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                            .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
                             .frame(width: 28, height: 28)
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 10, showRimHighlight: false))
@@ -352,7 +351,7 @@ struct PatchProjectsView: View {
                 }
                 .padding(.horizontal, 14)
                 .contextMenu {
-                    Button(role: .destructive) {
+                    CompatRoleButton(role: .destructive) {
                         store.delete(item)
                     } label: {
                         Label(language.text("common.delete"), systemImage: "trash")
@@ -367,8 +366,8 @@ struct PatchProjectsView: View {
                 }
             }
         }
-        .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { SpecularRimBorder(cornerRadius: 20) }
+        .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
@@ -376,30 +375,30 @@ struct PatchProjectsView: View {
         VStack(spacing: 0) {
             ForEach(Array(allWallpaperPackages.enumerated()), id: \.element.id) { index, package in
                 HStack(spacing: 8) {
-                    NavigationLink {
+                    NavigationLink(destination:
                         InstalledWallpaperPackageDetailView(
                             package: package,
                             onApplied: reloadWallpaperPackages
                         )
-                    } label: {
+                    ) {
                         HStack(spacing: 12) {
                             wallpaperRow(package)
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                                .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 12, showRimHighlight: false))
 
-                    Button(role: .destructive) {
+                    CompatRoleButton(role: .destructive) {
                         DevHaptics.light()
                         wallpaperPendingDeletion = package
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                            .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
                             .frame(width: 28, height: 28)
                     }
                     .buttonStyle(TactileButtonStyle(cornerRadius: 10, showRimHighlight: false))
@@ -408,7 +407,7 @@ struct PatchProjectsView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .contextMenu {
-                    Button(role: .destructive) {
+                    CompatRoleButton(role: .destructive) {
                         wallpaperPendingDeletion = package
                     } label: {
                         Label(language.text("common.delete"), systemImage: "trash")
@@ -423,8 +422,8 @@ struct PatchProjectsView: View {
                 }
             }
         }
-        .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { SpecularRimBorder(cornerRadius: 20) }
+        .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
@@ -434,7 +433,7 @@ struct PatchProjectsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(package.displayName)
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(1)
                 InstalledContentKindBadge(kind: .wallpaper, language: language)
                 Text(language.text(
@@ -446,7 +445,7 @@ struct PatchProjectsView: View {
                     )
                 ))
                 .font(.system(size: 11))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
             }
         }
     }
@@ -462,23 +461,23 @@ struct PatchProjectsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(language.text("tab.cleaner"))
                             .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                             .lineLimit(1)
                         Text("Quét tệp tạm")
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(AppTheme.subduedText)
+                            .compatForegroundStyle(AppTheme.subduedText)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppTheme.subduedText.opacity(0.65))
+                        .compatForegroundStyle(AppTheme.subduedText.opacity(0.65))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 72, alignment: .leading)
-                .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { SpecularRimBorder(cornerRadius: 18) }
+                .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .compatOverlay { SpecularRimBorder(cornerRadius: 18) }
             }
             .buttonStyle(TactileButtonStyle(cornerRadius: 18))
 
@@ -497,7 +496,7 @@ struct PatchProjectsView: View {
                         HStack(spacing: 5) {
                             Text("Cấu hình Proxy")
                                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .compatForegroundStyle(Color.white)
                                 .lineLimit(1)
                             if proxyManager.isEnabled {
                                 PulseLED(color: AppTheme.success, size: 5)
@@ -505,19 +504,19 @@ struct PatchProjectsView: View {
                         }
                         Text(proxyManager.isEnabled ? "\(proxyManager.host):\(proxyManager.port)" : "Giảm ping & vượt")
                             .font(.system(size: 10.5, weight: .medium, design: proxyManager.isEnabled ? .monospaced : .default))
-                            .foregroundStyle(proxyManager.isEnabled ? AppTheme.success : AppTheme.subduedText)
+                            .compatForegroundStyle(proxyManager.isEnabled ? AppTheme.success : AppTheme.subduedText)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppTheme.subduedText.opacity(0.65))
+                        .compatForegroundStyle(AppTheme.subduedText.opacity(0.65))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 72, alignment: .leading)
-                .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
+                .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .compatOverlay {
                     SpecularRimBorder(
                         cornerRadius: 18,
                         color: proxyManager.isEnabled ? AppTheme.success : .white,
@@ -548,14 +547,14 @@ struct PatchProjectsView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.45))
+                    .compatForegroundStyle(isSelected ? Color.white : Color.white.opacity(0.45))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background {
+                    .compatBackground {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 9.5, style: .continuous)
                                 .fill(DevUIStyle.cardElevated)
-                                .overlay {
+                                .compatOverlay {
                                     SpecularRimBorder(cornerRadius: 9.5, topOpacity: 0.22, midOpacity: 0.06, bottomOpacity: 0.02)
                                 }
                                 .matchedGeometryEffect(id: "MOD_CATEGORY_PILL", in: modCategoryNamespace)
@@ -567,11 +566,11 @@ struct PatchProjectsView: View {
             }
         }
         .padding(3)
-        .background(
+        .compatBackground(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(DevUIStyle.recessedSlot)
         )
-        .overlay {
+        .compatOverlay {
             SpecularRimBorder(cornerRadius: 12, topOpacity: 0.10, midOpacity: 0.04, bottomOpacity: 0.02)
         }
     }
@@ -582,10 +581,10 @@ struct PatchProjectsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Chưa có file \(category.title)")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.white)
+                    .compatForegroundStyle(Color.white)
                 Text("Bạn có thể thêm file .3105 cho mục \(category.title) hoặc dùng nút Nhập .3105.")
                     .font(.caption)
-                    .foregroundStyle(Color.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .lineLimit(2)
             }
             Spacer()
@@ -595,10 +594,10 @@ struct PatchProjectsView: View {
             } label: {
                 Text("Nhập")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.black)
+                    .compatForegroundStyle(Color.black)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .compatBackground(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .buttonStyle(TactileButtonStyle(cornerRadius: 10, showRimHighlight: false))
         }
@@ -622,17 +621,17 @@ struct PatchProjectsView: View {
                 )
                 Text(codeLabel)
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.white.opacity(0.28))
+                    .compatForegroundStyle(Color.white.opacity(0.28))
 
                 Spacer(minLength: 4)
 
                 if isMaintenance {
                     Text("BẢO TRÌ")
                         .font(.system(size: 8.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.orange)
+                        .compatForegroundStyle(Color.orange)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2.5)
-                        .background(Color.orange.opacity(0.14), in: Capsule())
+                        .compatBackground(Color.orange.opacity(0.14), in: Capsule())
                 } else {
                     PulseLED(color: AppTheme.success, size: 6)
                 }
@@ -644,13 +643,13 @@ struct PatchProjectsView: View {
                 HStack(spacing: 4) {
                     Text(mod.name)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(isMaintenance ? Color.white.opacity(0.65) : Color.white)
+                        .compatForegroundStyle(isMaintenance ? Color.white.opacity(0.65) : Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.80)
                     if isApplied && !isMaintenance {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(AppTheme.success)
+                            .compatForegroundStyle(AppTheme.success)
                     }
                 }
 
@@ -660,15 +659,15 @@ struct PatchProjectsView: View {
                         : mod.subtitle
                 )
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(isMaintenance ? Color.orange.opacity(0.82) : AppTheme.subduedText)
+                .compatForegroundStyle(isMaintenance ? Color.orange.opacity(0.82) : AppTheme.subduedText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-        .background(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
+        .compatBackground(DevUIStyle.cardBase, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .compatOverlay {
             if isMaintenance {
                 SpecularRimBorder(
                     cornerRadius: 20,
@@ -759,20 +758,20 @@ struct PatchProjectsView: View {
                     PatchProjectRow(item: item, language: language)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                        .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(AppPressableStyle())
         } else {
-            NavigationLink {
+            NavigationLink(destination:
                 PatchProjectDetailView(store: store, projectID: item.id)
-            } label: {
+            ) {
                 HStack(spacing: 8) {
                     PatchProjectRow(item: item, language: language)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.subduedText.opacity(0.75))
+                        .compatForegroundStyle(AppTheme.subduedText.opacity(0.75))
                 }
                 .contentShape(Rectangle())
             }
@@ -786,11 +785,11 @@ struct PatchProjectsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Chưa có dự án")
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(1)
                 Text(".3105 • .tendies")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
@@ -808,7 +807,7 @@ struct PatchProjectsView: View {
                 Button {
                     showWallpaperImporter = true
                 } label: {
-                    Label(language.text("wallpaper.import"), systemImage: "photo.badge.plus")
+                    Label(language.text("wallpaper.import"), systemImage: CompatSymbol.resolve("photo.badge.plus"))
                 }
             } label: {
                 HStack(spacing: 4) {
@@ -817,17 +816,17 @@ struct PatchProjectsView: View {
                     Text("Nhập")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                 }
-                .foregroundStyle(.black)
+                .compatForegroundStyle(Color.black)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .compatBackground(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             .buttonStyle(TactileButtonStyle(cornerRadius: 10, showRimHighlight: false))
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 76, maxHeight: 76, alignment: .leading)
-        .background(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
+        .compatBackground(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .compatOverlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
         }
@@ -836,16 +835,16 @@ struct PatchProjectsView: View {
     private var loadingState: some View {
         HStack(spacing: 12) {
             ProgressView()
-                .tint(AppTheme.accent)
+                .compatProgressTint(AppTheme.accent)
             Text(language.text("installed.loading"))
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(AppTheme.subduedText)
+                .compatForegroundStyle(AppTheme.subduedText)
             Spacer()
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-        .background(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
+        .compatBackground(DevUIStyle.recessedSlot, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .compatOverlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
         }
@@ -870,29 +869,29 @@ private struct PatchProjectRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.project?.name ?? language.text("patch.locked_project"))
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .compatForegroundStyle(Color.primary)
                     .lineLimit(1)
                 InstalledContentKindBadge(kind: .patch, language: language)
                 if let author = item.project?.author, !author.isEmpty {
                     Text(language.text("patch.by_author", author))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                 }
                 Text(rowDetail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
             }
             Spacer()
             if item.summary.isPasswordProtected {
                 Image(systemName: "key.fill")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .accessibilityLabel(language.text("patch.password_protected"))
             }
             if item.project?.isPrivate == true {
                 Image(systemName: "eye.slash.fill")
                     .font(.caption)
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
                     .accessibilityLabel(language.text("patch.private"))
             }
         }
@@ -945,10 +944,10 @@ private struct InstalledContentKindBadge: View {
             Text(language.text(kind.localizationKey))
         }
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(AppTheme.accent)
+            .compatForegroundStyle(AppTheme.accent)
             .padding(.horizontal, 8)
             .frame(height: 24)
-            .background(AppTheme.accent.opacity(0.12), in: Capsule())
+            .compatBackground(AppTheme.accent.opacity(0.12), in: Capsule())
             .fixedSize()
             .accessibilityElement(children: .combine)
     }
@@ -956,35 +955,36 @@ private struct InstalledContentKindBadge: View {
 
 struct PatchUnlockView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @ObservedObject var store: PatchProjectStore
     let request: PatchPasswordRequest
     @State private var password = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
-                Section {
-                    SecureField(language.text("patch.password"), text: $password)
+                Section(
+                    footer: Group {
+                        if let origin = request.origin {
+                            Text(language.text(
+                                "patch.password_repo_contact",
+                                origin.repositoryName
+                            ))
+                        } else {
+                            Text(language.text("patch.password_once_message"))
+                        }
+                    }
+                ) {
+                    SecureField(language.text("patch.password"), text: $password, onCommit: unlock)
                         .textContentType(.password)
-                        .submitLabel(.done)
-                        .onSubmit(unlock)
+                        .compatSubmitLabel(.done)
                         .onChange(of: password) { _ in
                             store.clearUnlockError()
                         }
                     if let errorKey = store.unlockErrorKey {
                         Text(language.text(errorKey))
                             .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-                } footer: {
-                    if let origin = request.origin {
-                        Text(language.text(
-                            "patch.password_repo_contact",
-                            origin.repositoryName
-                        ))
-                    } else {
-                        Text(language.text("patch.password_once_message"))
+                            .compatForegroundStyle(Color.red)
                     }
                 }
             }
@@ -992,7 +992,7 @@ struct PatchUnlockView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(language.text("common.cancel")) { dismiss() }
+                    Button(language.text("common.cancel")) { presentationMode.wrappedValue.dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("patch.unlock"), action: unlock)
@@ -1063,7 +1063,7 @@ private struct PatchProjectDetailView: View {
     var body: some View {
         List {
             if let item, let project = item.project {
-                Section(language.text("patch.information")) {
+                Section(header: Text(language.text("patch.information"))) {
                     if !project.author.isEmpty {
                         patchInfoRow(
                             label: language.text("patch.author"),
@@ -1079,7 +1079,7 @@ private struct PatchProjectDetailView: View {
                                 ? "eye.slash.fill"
                                 : "eye"
                         )
-                        .foregroundStyle(project.isPrivate ? AppTheme.accent : Color.secondary)
+                        .compatForegroundStyle(project.isPrivate ? AppTheme.accent : Color.secondary)
                     }
                     if let origin = item.origin {
                         patchInfoRow(
@@ -1094,55 +1094,57 @@ private struct PatchProjectDetailView: View {
                         VStack(spacing: 10) {
                             Image(systemName: "lock.shield.fill")
                                 .font(.system(size: 30, weight: .medium))
-                                .foregroundStyle(AppTheme.accent)
+                                .compatForegroundStyle(AppTheme.accent)
                             Text(language.text("patch.private_hidden_title"))
                                 .font(.headline)
                             Text(language.text("patch.private_hidden_message"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .compatForegroundStyle(Color.secondary)
                                 .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
                     }
                 } else if isWorkspaceProject {
-                    Section {
+                    Section(
+                        header: Text(language.text("patch.workspace")),
+                        footer: Text(language.text("patch.workspace_detail_footer"))
+                    ) {
                         ForEach(project.allBundleIdentifiers, id: \.self) { bundleID in
                             Label {
                                 Text(bundleID)
-                                    .font(.subheadline.monospaced())
+                                    .font(.system(.subheadline, design: .monospaced))
                             } icon: {
-                                Image(systemName: "app.dashed")
-                                    .foregroundStyle(AppTheme.accent)
+                                Image(systemName: CompatSymbol.resolve("app.dashed"))
+                                    .compatForegroundStyle(AppTheme.accent)
                             }
                         }
-                        LabeledContent(language.text("patch.files")) {
+                        CompatLabeledContent(language.text("patch.files")) {
                             Text("\(project.rules.count)")
                         }
-                        LabeledContent(language.text("patch.folders")) {
+                        CompatLabeledContent(language.text("patch.folders")) {
                             Text("\(project.directories.count)")
                         }
                         if let workspaceURL = item.workspaceURL {
-                            NavigationLink {
+                            NavigationLink(destination:
                                 FileBrowserView(
                                     containerPath: workspaceURL.path,
                                     title: project.name,
                                     bundleID: nil
                                 )
-                            } label: {
+                            ) {
                                 Label(
                                     language.text("patch.open_workspace"),
                                     systemImage: "folder"
                                 )
                             }
                         }
-                    } header: {
-                        Text(language.text("patch.workspace"))
-                    } footer: {
-                        Text(language.text("patch.workspace_detail_footer"))
                     }
                 } else {
-                    Section {
+                    Section(
+                        header: Text(language.text("patch.rules")),
+                        footer: Text(language.text("patch.legacy_footer"))
+                    ) {
                         ForEach(project.rules) { rule in
                             Button {
                                 editingRule = rule
@@ -1152,24 +1154,20 @@ private struct PatchProjectDetailView: View {
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.right")
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
+                                        .compatTertiaryForegroundStyle()
                                 }
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint(language.text("patch.edit_rule_hint"))
                         }
-                    } header: {
-                        Text(language.text("patch.rules"))
-                    } footer: {
-                        Text(language.text("patch.legacy_footer"))
                     }
                 }
 
-                Section(language.text("patch.password")) {
+                Section(header: Text(language.text("patch.password"))) {
                     HStack(spacing: 12) {
                         Image(systemName: item.summary.isPasswordProtected ? "lock.fill" : "lock.open")
-                            .foregroundStyle(AppTheme.accent)
+                            .compatForegroundStyle(AppTheme.accent)
                             .frame(width: 24)
                         Text(language.text(item.summary.isPasswordProtected
                             ? "patch.password_locked"
@@ -1178,7 +1176,7 @@ private struct PatchProjectDetailView: View {
                     }
                 }
 
-                Section {
+                Section(footer: Text(language.text("patch.apply_footer"))) {
                     Button {
                         showApplyConfirmation = true
                     } label: {
@@ -1194,7 +1192,7 @@ private struct PatchProjectDetailView: View {
                         }
                         .disabled(isWorking)
 
-                        Button(role: .destructive) {
+                        CompatRoleButton(role: .destructive) {
                             showRestoreConfirmation = true
                         } label: {
                             actionLabel("patch.restore", systemImage: "arrow.uturn.backward.circle")
@@ -1206,20 +1204,18 @@ private struct PatchProjectDetailView: View {
                         actionLabel("patch.export", systemImage: "square.and.arrow.up")
                     }
                     .disabled(isWorking)
-                } footer: {
-                    Text(language.text("patch.apply_footer"))
                 }
 
                 Section {
                     Color.clear
                         .frame(height: 85)
                         .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+                        .compatListRowSeparatorHidden()
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .safeAreaInset(edge: .bottom) {
+        .compatSafeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 30)
         }
         .navigationTitle(item?.project?.name ?? language.text("patch.title"))
@@ -1249,48 +1245,48 @@ private struct PatchProjectDetailView: View {
                 updateRule(updatedRule)
             }
         }
-        .confirmationDialog(
+        .compatConfirmationDialog(
             language.text("patch.apply_confirm_title"),
             isPresented: $showApplyConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("patch.apply")) { apply() }
-            Button(language.text("common.cancel"), role: .cancel) {}
-        } message: {
-            Text(language.text("patch.apply_confirm_message"))
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: language.text("patch.apply_confirm_message"),
+            actions: [
+                CompatActionItem(language.text("patch.apply")) { apply() },
+                CompatActionItem(language.text("common.cancel"), role: .cancel)
+            ]
+        )
+        .compatConfirmationDialog(
             language.text("patch.restore_confirm_title"),
             isPresented: $showRestoreConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("patch.restore"), role: .destructive) { prepareRestore() }
-            Button(language.text("common.cancel"), role: .cancel) {}
-        } message: {
-            Text(language.text("patch.restore_confirm_message"))
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: language.text("patch.restore_confirm_message"),
+            actions: [
+                CompatActionItem(language.text("patch.restore"), role: .destructive) { prepareRestore() },
+                CompatActionItem(language.text("common.cancel"), role: .cancel)
+            ]
+        )
+        .compatConfirmationDialog(
             language.text("patch.restore_changed_title"),
             isPresented: $showChangedRestoreConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("patch.restore_changed_action"), role: .destructive) {
-                restore(allowChangedTargets: true)
-            }
-            Button(language.text("common.cancel"), role: .cancel) {}
-        } message: {
-            Text(changedRestoreMessage)
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: changedRestoreMessage,
+            actions: [
+                CompatActionItem(language.text("patch.restore_changed_action"), role: .destructive) {
+                    restore(allowChangedTargets: true)
+                },
+                CompatActionItem(language.text("common.cancel"), role: .cancel)
+            ]
+        )
+        .compatConfirmationDialog(
             language.text("patch.reset_confirm_title"),
             isPresented: $showResetConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("patch.reset"), role: .destructive) { resetToAppliedState() }
-            Button(language.text("common.cancel"), role: .cancel) {}
-        } message: {
-            Text(language.text("patch.reset_confirm_message"))
-        }
+            titleVisibility: .visible,
+            message: language.text("patch.reset_confirm_message"),
+            actions: [
+                CompatActionItem(language.text("patch.reset"), role: .destructive) { resetToAppliedState() },
+                CompatActionItem(language.text("common.cancel"), role: .cancel)
+            ]
+        )
         .alert(item: $actionAlert) { alert in
             Alert(
                 title: Text(language.text(alert.titleKey)),
@@ -1315,7 +1311,7 @@ private struct PatchProjectDetailView: View {
     ) -> some View {
         patchInfoRow(label: label) {
             Text(value)
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
         }
     }
 
@@ -1325,7 +1321,7 @@ private struct PatchProjectDetailView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
-                .foregroundStyle(.secondary)
+                .compatForegroundStyle(Color.secondary)
             Spacer(minLength: 16)
             value()
                 .multilineTextAlignment(.trailing)
@@ -1339,14 +1335,14 @@ private struct PatchProjectDetailView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(rule.bundleID)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
             Text(rule.relativePath)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .font(.system(.caption, design: .monospaced))
+                .compatForegroundStyle(Color.secondary)
                 .lineLimit(2)
             Label(rule.replacementFilename, systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption)
-                .foregroundStyle(AppTheme.accent)
+                .compatForegroundStyle(AppTheme.accent)
         }
         .padding(.vertical, 3)
     }
@@ -1704,7 +1700,7 @@ class ProxyManager: ObservableObject {
 
 struct ProxyManagerView: View {
     @ObservedObject var proxy = ProxyManager.shared
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
 
     @State private var hostInput: String = ""
     @State private var portInput: String = ""
@@ -1725,7 +1721,7 @@ struct ProxyManagerView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppPageBackground()
 
@@ -1754,10 +1750,10 @@ struct ProxyManagerView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Xong") {
                         saveSettings()
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                     }
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
                 }
             }
             .onAppear {
@@ -1775,29 +1771,29 @@ struct ProxyManagerView: View {
                         .frame(width: 10, height: 10)
                     Text(proxy.isEnabled ? "PROXY ĐANG HOẠT ĐỘNG" : "PROXY ĐANG TẮT")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(proxy.isEnabled ? AppTheme.success : AppTheme.subduedText)
+                        .compatForegroundStyle(proxy.isEnabled ? AppTheme.success : AppTheme.subduedText)
                 }
                 Spacer()
                 Toggle("", isOn: $proxy.isEnabled)
                     .labelsHidden()
-                    .tint(AppTheme.success)
+                    .compatTint(AppTheme.success)
             }
 
             if proxy.isEnabled && !proxy.host.isEmpty {
                 HStack {
-                    Image(systemName: "globe.asia.australia.fill")
+                    Image(systemName: CompatSymbol.resolve("globe.asia.australia.fill"))
                         .font(.system(size: 13))
-                        .foregroundStyle(AppTheme.accentSoft)
+                        .compatForegroundStyle(AppTheme.accentSoft)
                     Text("\(proxy.proxyType)://\(proxy.host):\(proxy.port)")
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                 }
                 .padding(.top, 2)
             }
         }
         .padding(16)
-        .background(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 18))
-        .overlay { AppCardBorder(cornerRadius: 18) }
+        .compatBackground(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 18))
+        .compatOverlay { AppCardBorder(cornerRadius: 18) }
     }
 
     private var configCard: some View {
@@ -1805,13 +1801,13 @@ struct ProxyManagerView: View {
             Text("THÔNG TIN MÁY CHỦ PROXY")
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .tracking(1.2)
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
 
             // Chọn loại
             VStack(alignment: .leading, spacing: 6) {
                 Text("Giao thức Proxy")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
 
                 Picker("Loại Proxy", selection: $typeSelection) {
                     ForEach(proxyTypes, id: \.self) { t in
@@ -1826,31 +1822,31 @@ struct ProxyManagerView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Máy chủ (Host / IP)")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     TextField("VD: 103.179.188.12", text: $hostInput)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .compatAutocorrectionDisabled()
+                        .compatTextInputAutocapitalization(.never)
                         .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                         .padding(12)
                         .background(AppTheme.pageBackground)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
+                        .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Cổng (Port)")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     TextField("8080", text: $portInput)
                         .keyboardType(.numberPad)
                         .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                         .padding(12)
                         .frame(width: 90)
                         .background(AppTheme.pageBackground)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
+                        .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
                 }
             }
 
@@ -1858,43 +1854,43 @@ struct ProxyManagerView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tài khoản xác thực (Nếu có)")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 TextField("Tên đăng nhập (Username)", text: $userInput)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+                    .compatAutocorrectionDisabled()
+                    .compatTextInputAutocapitalization(.never)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .padding(12)
                     .background(AppTheme.pageBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
+                    .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Mật khẩu (Nếu có)")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 SecureField("Mật khẩu Proxy", text: $passInput)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .padding(12)
                     .background(AppTheme.pageBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
+                    .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
             }
 
             // Kết quả kiểm tra
             if let result = testResult {
                 HStack(spacing: 8) {
                     Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .foregroundStyle(isSuccess ? AppTheme.success : AppTheme.danger)
+                        .compatForegroundStyle(isSuccess ? AppTheme.success : AppTheme.danger)
                     Text(result)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(isSuccess ? AppTheme.success : AppTheme.danger)
+                        .compatForegroundStyle(isSuccess ? AppTheme.success : AppTheme.danger)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background((isSuccess ? AppTheme.success : AppTheme.danger).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                .compatBackground((isSuccess ? AppTheme.success : AppTheme.danger).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             }
 
             // Nút Kiểm tra Ping
@@ -1904,7 +1900,7 @@ struct ProxyManagerView: View {
             } label: {
                 HStack(spacing: 8) {
                     if isTesting {
-                        ProgressView().tint(.white).controlSize(.small)
+                        ProgressView().compatProgressTint(Color.white).compatControlSize(.small)
                         Text("ĐANG ĐO ĐỘ TRỄ PING...")
                     } else {
                         Image(systemName: "antenna.radiowaves.left.and.right")
@@ -1912,11 +1908,11 @@ struct ProxyManagerView: View {
                     }
                 }
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .compatForegroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.15), lineWidth: 1) }
+                .compatBackground(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.15), lineWidth: 1) }
             }
             .disabled(isTesting)
 
@@ -1924,22 +1920,22 @@ struct ProxyManagerView: View {
             Button {
                 saveSettings()
                 proxy.isEnabled = true
-                dismiss()
+                presentationMode.wrappedValue.dismiss()
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.shield.fill")
                     Text("LƯU & KÍCH HOẠT PROXY")
                 }
                 .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(.black)
+                .compatForegroundStyle(Color.black)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 12))
+                .compatBackground(AppTheme.accent, in: RoundedRectangle(cornerRadius: 12))
             }
         }
         .padding(18)
-        .background(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { AppCardBorder(cornerRadius: 20) }
+        .compatBackground(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
+        .compatOverlay { AppCardBorder(cornerRadius: 20) }
     }
 
     private var gamingCard: some View {
@@ -1947,19 +1943,19 @@ struct ProxyManagerView: View {
             Text("TÍNH NĂNG NÂNG CAO CHO GAME")
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .tracking(1.2)
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
 
             Toggle(isOn: $proxy.bypassAntiCheat) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Chặn log Anti-Cheat")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text("Tự động chặn gửi dữ liệu kiểm tra từ game lên máy chủ")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
             }
-            .tint(AppTheme.success)
+            .compatTint(AppTheme.success)
 
             Divider().background(Color.white.opacity(0.08))
 
@@ -1967,17 +1963,17 @@ struct ProxyManagerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Tối ưu hóa đường truyền (Giảm Ping)")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
                     Text("Ưu tiên các gói tin game để giảm giật lag")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(AppTheme.subduedText)
+                        .compatForegroundStyle(AppTheme.subduedText)
                 }
             }
-            .tint(AppTheme.success)
+            .compatTint(AppTheme.success)
         }
         .padding(18)
-        .background(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { AppCardBorder(cornerRadius: 20) }
+        .compatBackground(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
+        .compatOverlay { AppCardBorder(cornerRadius: 20) }
     }
 
     private var suggestedCard: some View {
@@ -1985,7 +1981,7 @@ struct ProxyManagerView: View {
             Text("MÁY CHỦ PROXY GỢI Ý (1-CHẠM ÁP DỤNG)")
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .tracking(1.2)
-                .foregroundStyle(AppTheme.accentSoft)
+                .compatForegroundStyle(AppTheme.accentSoft)
 
             ForEach(suggestedProxies, id: \.0) { item in
                 Button {
@@ -1998,26 +1994,26 @@ struct ProxyManagerView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.0)
                                 .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .compatForegroundStyle(Color.white)
                             Text("\(item.3)://\(item.1):\(item.2)")
                                 .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(AppTheme.subduedText)
+                                .compatForegroundStyle(AppTheme.subduedText)
                         }
                         Spacer()
                         Image(systemName: "arrow.down.circle.fill")
                             .font(.system(size: 16))
-                            .foregroundStyle(AppTheme.accent)
+                            .compatForegroundStyle(AppTheme.accent)
                     }
                     .padding(12)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.08), lineWidth: 1) }
+                    .compatBackground(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                    .compatOverlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.08), lineWidth: 1) }
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(18)
-        .background(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { AppCardBorder(cornerRadius: 20) }
+        .compatBackground(AppTheme.consoleBackground, in: RoundedRectangle(cornerRadius: 20))
+        .compatOverlay { AppCardBorder(cornerRadius: 20) }
     }
 
     private func loadSettings() {
@@ -2673,72 +2669,72 @@ struct ProxyModPresetDetailView: View {
                     )
                     Text(mod.name)
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .compatForegroundStyle(Color.white)
 
                     HStack(spacing: 8) {
                         Text(isMaintenance ? "ĐANG BẢO TRÌ" : "ĐANG ỔN ĐỊNH")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(isMaintenance ? Color.orange : AppTheme.success)
+                            .compatForegroundStyle(isMaintenance ? Color.orange : AppTheme.success)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background((isMaintenance ? Color.orange : AppTheme.success).opacity(0.16), in: Capsule())
+                            .compatBackground((isMaintenance ? Color.orange : AppTheme.success).opacity(0.16), in: Capsule())
 
                         Text(isApplied ? "ĐÃ ÁP DỤNG MOD" : "FILE GỐC CHƯA MOD")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(isApplied ? AppTheme.success : AppTheme.subduedText)
+                            .compatForegroundStyle(isApplied ? AppTheme.success : AppTheme.subduedText)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background((isApplied ? AppTheme.success : Color.white).opacity(0.12), in: Capsule())
+                            .compatBackground((isApplied ? AppTheme.success : Color.white).opacity(0.12), in: Capsule())
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+                .compatListRowSeparatorHidden()
             }
 
             if isMaintenance {
-                Section("THÔNG BÁO BẢO TRÌ") {
+                Section(header: Text("THÔNG BÁO BẢO TRÌ")) {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "wrench.and.screwdriver.fill")
-                            .foregroundStyle(Color.orange)
+                            .compatForegroundStyle(Color.orange)
                             .padding(.top, 2)
                         Text(maintenanceMessage)
                             .font(.subheadline)
-                            .foregroundStyle(Color.orange)
+                            .compatForegroundStyle(Color.orange)
                             .lineSpacing(3)
                     }
                 }
             }
 
-            Section("THÔNG TIN BẢN MOD") {
+            Section(header: Text("THÔNG TIN BẢN MOD")) {
                 HStack {
                     Text("Tên tính năng")
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Spacer()
                     Text(mod.name)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .compatForegroundStyle(Color.primary)
                 }
                 HStack {
                     Text("Tệp cấu hình")
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Spacer()
                     Text(mod.fileName)
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.primary)
+                        .compatForegroundStyle(Color.primary)
                 }
                 HStack {
                     Text("Trò chơi mục tiêu")
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Spacer()
                     Text("Free Fire (FFVN)")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppTheme.accent)
+                        .compatForegroundStyle(AppTheme.accent)
                 }
                 HStack {
                     Text("Tình trạng file mod")
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Spacer()
                     HStack(spacing: 6) {
                         Circle()
@@ -2746,12 +2742,12 @@ struct ProxyModPresetDetailView: View {
                             .frame(width: 8, height: 8)
                         Text(isMaintenance ? "Đang bảo trì" : "Đang ổn định")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(isMaintenance ? Color.orange : AppTheme.success)
+                            .compatForegroundStyle(isMaintenance ? Color.orange : AppTheme.success)
                     }
                 }
                 HStack {
                     Text("Trạng thái cài đặt")
-                        .foregroundStyle(.secondary)
+                        .compatForegroundStyle(Color.secondary)
                     Spacer()
                     HStack(spacing: 6) {
                         Circle()
@@ -2759,19 +2755,23 @@ struct ProxyModPresetDetailView: View {
                             .frame(width: 8, height: 8)
                         Text(isApplied ? "Đang kích hoạt" : "Chưa kích hoạt")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(isApplied ? AppTheme.success : Color.secondary)
+                            .compatForegroundStyle(isApplied ? AppTheme.success : Color.secondary)
                     }
                 }
             }
 
-            Section("MÔ TẢ TÍNH NĂNG") {
+            Section(header: Text("MÔ TẢ TÍNH NĂNG")) {
                 Text(mod.detailDescription)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .compatForegroundStyle(Color.secondary)
                     .lineSpacing(4)
             }
 
-            Section {
+            Section(
+                footer: Text("Khi áp dụng, hệ thống sẽ tự động sao lưu dữ liệu gốc của game. Bạn có thể nhấn 'Khôi phục file gốc' bất cứ lúc nào để đưa game về trạng thái nguyên bản.")
+                    .font(.caption2)
+                    .compatForegroundStyle(AppTheme.subduedText)
+            ) {
                 Button {
                     showApplyConfirm = true
                 } label: {
@@ -2781,28 +2781,24 @@ struct ProxyModPresetDetailView: View {
                         Spacer()
                         if isWorking {
                             ProgressView()
-                                .tint(AppTheme.accent)
+                                .compatProgressTint(AppTheme.accent)
                         }
                     }
-                    .foregroundStyle((isApplied || isMaintenance) ? Color.gray : AppTheme.accent)
+                    .compatForegroundStyle((isApplied || isMaintenance) ? Color.gray : AppTheme.accent)
                 }
                 .disabled(isWorking || isApplied || isMaintenance)
 
-                Button(role: .destructive) {
+                CompatRoleButton(role: .destructive) {
                     showRestoreConfirm = true
                 } label: {
                     Label("Khôi phục file gốc", systemImage: "arrow.uturn.backward.circle.fill")
                         .font(.body.weight(.semibold))
                 }
                 .disabled(isWorking || !isApplied)
-            } footer: {
-                Text("Khi áp dụng, hệ thống sẽ tự động sao lưu dữ liệu gốc của game. Bạn có thể nhấn 'Khôi phục file gốc' bất cứ lúc nào để đưa game về trạng thái nguyên bản.")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.subduedText)
             }
 
             if let preview = mod.outfitPreview {
-                Section("XEM TRƯỚC BỘ ĐỒ") {
+                Section(header: Text("XEM TRƯỚC BỘ ĐỒ")) {
                     ProxyModOutfitPreviewCard(
                         modName: mod.name,
                         preview: preview,
@@ -2814,7 +2810,7 @@ struct ProxyModPresetDetailView: View {
                     )
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .compatListRowSeparatorHidden()
                 }
             }
 
@@ -2822,11 +2818,11 @@ struct ProxyModPresetDetailView: View {
                 Color.clear
                     .frame(height: 85)
                     .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .compatListRowSeparatorHidden()
             }
         }
         .listStyle(.insetGrouped)
-        .safeAreaInset(edge: .bottom) {
+        .compatSafeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 30)
         }
         .navigationTitle(mod.name)
@@ -2838,35 +2834,34 @@ struct ProxyModPresetDetailView: View {
                 }
             }
         }
-        .confirmationDialog(
+        .compatConfirmationDialog(
             "Áp dụng \(mod.name)",
             isPresented: $showApplyConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Áp dụng ngay") {
-                applyMod()
-            }
-            Button("Huỷ", role: .cancel) {}
-        } message: {
-            Text("Hệ thống sẽ sao lưu file gốc và áp dụng bản mod \(mod.name) vào Free Fire.")
-        }
-        .confirmationDialog(
+            titleVisibility: .visible,
+            message: "Hệ thống sẽ sao lưu file gốc và áp dụng bản mod \(mod.name) vào Free Fire.",
+            actions: [
+                CompatActionItem("Áp dụng ngay") { applyMod() },
+                CompatActionItem("Huỷ", role: .cancel)
+            ]
+        )
+        .compatConfirmationDialog(
             "Khôi phục file gốc",
             isPresented: $showRestoreConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Khôi phục file gốc", role: .destructive) {
-                restoreMod()
-            }
-            Button("Huỷ", role: .cancel) {}
-        } message: {
-            Text("Bạn có chắc muốn khôi phục lại dữ liệu gốc của Free Fire cho tính năng \(mod.name)?")
-        }
-        .alert(alertTitle, isPresented: $showAlert) {
-            Button("OK") {}
-        } message: {
-            Text(alertMessage)
-        }
+            titleVisibility: .visible,
+            message: "Bạn có chắc muốn khôi phục lại dữ liệu gốc của Free Fire cho tính năng \(mod.name)?",
+            actions: [
+                CompatActionItem("Khôi phục file gốc", role: .destructive) { restoreMod() },
+                CompatActionItem("Huỷ", role: .cancel)
+            ]
+        )
+        .compatAlert(
+            alertTitle,
+            isPresented: $showAlert,
+            message: alertMessage,
+            actions: [
+                CompatActionItem("OK", role: .cancel)
+            ]
+        )
         .sheet(isPresented: $showOutfitZoom) {
             if let preview = mod.outfitPreview {
                 ProxyModOutfitFullscreenSheet(modName: mod.name, preview: preview)
@@ -2991,7 +2986,7 @@ private struct ProxyModOutfitPreviewCard: View {
             HStack(spacing: 8) {
                 Label("ALOK • PHỐI ĐỒ 3D", systemImage: "figure.stand")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(AppTheme.silverGlow)
+                    .compatForegroundStyle(AppTheme.silverGlow)
                 Spacer()
                 Button(action: onTapPreview) {
                     HStack(spacing: 4) {
@@ -3000,10 +2995,10 @@ private struct ProxyModOutfitPreviewCard: View {
                         Text("Phóng to")
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
                     }
-                    .foregroundStyle(accent)
+                    .compatForegroundStyle(accent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(accent.opacity(0.14), in: Capsule())
+                    .compatBackground(accent.opacity(0.14), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -3036,12 +3031,12 @@ private struct ProxyModOutfitPreviewCard: View {
                             PulseLED(color: accent, size: 6)
                             Text(preview.headline)
                                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .compatForegroundStyle(Color.white)
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
-                        .background(Color.black.opacity(0.45), in: Capsule())
+                        .compatBackground(Color.black.opacity(0.45), in: Capsule())
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 10)
@@ -3055,8 +3050,8 @@ private struct ProxyModOutfitPreviewCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("CHI TIẾT TRANG BỊ • \(modName)")
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(AppTheme.subduedText)
                     .tracking(0.6)
+                    .compatForegroundStyle(AppTheme.subduedText)
 
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(preview.slots) { slot in
@@ -3077,19 +3072,19 @@ private struct ProxyModOutfitPreviewCard: View {
 
     private func outfitSlotRow(_ slot: ProxyModOutfitSlot) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            Image(systemName: slot.iconName)
+            Image(systemName: CompatSymbol.resolve(slot.iconName))
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(accent)
+                .compatForegroundStyle(accent)
                 .frame(width: 22, height: 22)
-                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .compatBackground(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(slot.label)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.subduedText)
+                    .compatForegroundStyle(AppTheme.subduedText)
                 Text(slot.value)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
             }
@@ -3112,12 +3107,12 @@ private struct ProxyModOutfitFullscreenSheet: View {
     let modName: String
     let preview: ProxyModOutfitPreview
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @State private var scale: CGFloat = 1.0
     @State private var steadyScale: CGFloat = 1.0
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 DevUIStyle.canvas.ignoresSafeArea()
                 RadialGradient(
@@ -3161,10 +3156,10 @@ private struct ProxyModOutfitFullscreenSheet: View {
                     VStack(spacing: 4) {
                         Text(preview.headline)
                             .font(.system(size: 17, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .compatForegroundStyle(Color.white)
                         Text("Chạm đúp hoặc dùng 2 ngón để phóng to / thu nhỏ bộ đồ")
                             .font(.caption2)
-                            .foregroundStyle(AppTheme.subduedText)
+                            .compatForegroundStyle(AppTheme.subduedText)
                     }
                     .padding(.bottom, 16)
                 }
@@ -3175,9 +3170,9 @@ private struct ProxyModOutfitFullscreenSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Đóng") {
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                     }
-                    .foregroundStyle(.white)
+                    .compatForegroundStyle(Color.white)
                 }
             }
         }

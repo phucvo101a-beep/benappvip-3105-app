@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PatchProjectEditorView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     let existingProject: PatchProject?
     let passwordIsProtected: Bool
     let initialDraft: PatchProjectDraft?
@@ -45,39 +45,41 @@ struct PatchProjectEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
-                Section(language.text("patch.project")) {
+                Section(header: Text(language.text("patch.project"))) {
                     TextField(language.text("patch.project_name"), text: $name)
-                        .textInputAutocapitalization(.words)
+                        .compatTextInputAutocapitalization(.words)
                     TextField(language.text("patch.author_optional"), text: $author)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
+                        .compatTextInputAutocapitalization(.words)
+                        .compatAutocorrectionDisabled()
                 }
 
                 if existingProject == nil {
-                    Section {
+                    Section(
+                        header: Text(language.text("patch.target_bundle")),
+                        footer: Text(language.text("patch.workspace_bundle_footer"))
+                    ) {
                         if let capturedBundle = initialDraft?.bundleIdentifiers.first {
-                            LabeledContent(language.text("patch.target_bundle")) {
+                            CompatLabeledContent(language.text("patch.target_bundle")) {
                                 Text(capturedBundle)
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(.caption, design: .monospaced))
+                                    .compatForegroundStyle(Color.secondary)
                             }
                         } else {
                             TextField("com.example.app", text: $bundleID)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .font(.body.monospaced())
+                                .compatTextInputAutocapitalization(.never)
+                                .compatAutocorrectionDisabled()
+                                .font(.system(.body, design: .monospaced))
                         }
-                    } header: {
-                        Text(language.text("patch.target_bundle"))
-                    } footer: {
-                        Text(language.text("patch.workspace_bundle_footer"))
                     }
                 }
 
                 if existingProject != nil || !rules.isEmpty || !directories.isEmpty {
-                    Section {
+                    Section(
+                        header: Text(language.text("patch.captured_content")),
+                        footer: Text(language.text("patch.workspace_edit_footer"))
+                    ) {
                     ForEach(rules) { rule in
                         Button {
                             ruleEditor = PatchRuleEditorContext(rule: rule)
@@ -87,7 +89,7 @@ struct PatchProjectEditorView: View {
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
+                                    .compatTertiaryForegroundStyle()
                             }
                             .contentShape(Rectangle())
                         }
@@ -104,19 +106,20 @@ struct PatchProjectEditorView: View {
                             }
                         }
                         if !directories.isEmpty {
-                            LabeledContent(language.text("patch.folders")) {
+                            CompatLabeledContent(language.text("patch.folders")) {
                                 Text("\(directories.count)")
-                                    .foregroundStyle(.secondary)
+                                    .compatForegroundStyle(Color.secondary)
                             }
                         }
-                    } header: {
-                        Text(language.text("patch.captured_content"))
-                    } footer: {
-                        Text(language.text("patch.workspace_edit_footer"))
                     }
                 }
 
-                Section {
+                Section(
+                    header: Text(language.text("patch.password")),
+                    footer: Text(language.text(existingProject == nil
+                        ? "patch.password_immutable_footer"
+                        : "patch.password_existing_footer"))
+                ) {
                     if existingProject == nil {
                         SecureField(language.text("patch.password_optional"), text: $password)
                             .textContentType(.newPassword)
@@ -126,15 +129,14 @@ struct PatchProjectEditorView: View {
                             systemImage: passwordIsProtected ? "lock.fill" : "lock.open"
                         )
                     }
-                } header: {
-                    Text(language.text("patch.password"))
-                } footer: {
-                    Text(language.text(existingProject == nil
-                        ? "patch.password_immutable_footer"
-                        : "patch.password_existing_footer"))
                 }
 
-                Section {
+                Section(
+                    header: Text(language.text("patch.privacy")),
+                    footer: Text(language.text(existingProject == nil
+                        ? "patch.private_footer"
+                        : "patch.private_existing_footer"))
+                ) {
                     Toggle(isOn: $isPrivate) {
                         Label(
                             language.text("patch.private"),
@@ -142,29 +144,23 @@ struct PatchProjectEditorView: View {
                         )
                     }
                     .disabled(existingProject != nil)
-                } header: {
-                    Text(language.text("patch.privacy"))
-                } footer: {
-                    Text(language.text(existingProject == nil
-                        ? "patch.private_footer"
-                        : "patch.private_existing_footer"))
                 }
 
                 if let validationMessageKey {
                     Section {
                         Label(language.text(validationMessageKey), systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .compatForegroundStyle(Color.red)
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background { AppPageBackground() }
-            .tint(AppTheme.accent)
+            .compatScrollContentBackgroundHidden()
+            .compatBackground { AppPageBackground() }
+            .compatTint(AppTheme.accent)
             .navigationTitle(language.text(existingProject == nil ? "patch.new" : "patch.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(language.text("common.cancel")) { dismiss() }
+                    Button(language.text("common.cancel")) { presentationMode.wrappedValue.dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("common.done"), action: save)
@@ -186,19 +182,19 @@ struct PatchProjectEditorView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(rule.bundleID)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .compatForegroundStyle(Color.primary)
             Text(rule.relativePath)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .font(.system(.caption, design: .monospaced))
+                .compatForegroundStyle(Color.secondary)
                 .lineLimit(2)
             if rule.hasReplacement {
                 Text(rule.replacementFilename)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
             } else {
                 Label(language.text("patch.replacement_required"), systemImage: "exclamationmark.circle.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .compatForegroundStyle(Color.orange)
             }
         }
         .padding(.vertical, 3)
@@ -266,7 +262,7 @@ struct PatchProjectEditorView: View {
         do {
             try PatchPackageCodec.validate(project)
             onSave(project, existingProject == nil && !password.isEmpty ? password : nil)
-            dismiss()
+            presentationMode.wrappedValue.dismiss()
         } catch let error as PatchPackageError {
             validationMessageKey = error.localizationKey
         } catch {
@@ -282,7 +278,7 @@ private struct PatchRuleEditorContext: Identifiable {
 
 struct PatchRuleEditorView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     let originalRule: PatchRule?
     let onSave: (PatchRule) -> Void
 
@@ -304,46 +300,45 @@ struct PatchRuleEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
-                Section {
+                Section(
+                    header: Text(language.text("patch.destination")),
+                    footer: Text(language.text("patch.bundle_not_uuid_footer"))
+                ) {
                     TextField("com.example.app", text: $bundleID)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.body.monospaced())
+                        .compatTextInputAutocapitalization(.never)
+                        .compatAutocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
                     TextField("Library/path/file", text: $relativePath)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.body.monospaced())
-                } header: {
-                    Text(language.text("patch.destination"))
-                } footer: {
-                    Text(language.text("patch.bundle_not_uuid_footer"))
+                        .compatTextInputAutocapitalization(.never)
+                        .compatAutocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
                 }
 
-                Section(language.text("patch.replacement_file")) {
+                Section(header: Text(language.text("patch.replacement_file"))) {
                     Button {
                         showFileImporter = true
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: replacementFilename.isEmpty ? "doc.badge.plus" : "doc.fill")
-                                .foregroundStyle(AppTheme.accent)
+                                .compatForegroundStyle(AppTheme.accent)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(replacementFilename.isEmpty
                                      ? language.text("patch.choose_file")
                                      : replacementFilename)
-                                    .foregroundStyle(.primary)
+                                    .compatForegroundStyle(Color.primary)
                                     .lineLimit(1)
                                 Text(language.text(replacementFilename.isEmpty
                                      ? "patch.replacement_required"
                                      : "patch.change_replacement"))
                                     .font(.caption)
-                                    .foregroundStyle(replacementFilename.isEmpty ? Color.orange : Color.secondary)
+                                    .compatForegroundStyle(replacementFilename.isEmpty ? Color.orange : Color.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                                .compatTertiaryForegroundStyle()
                         }
                         .contentShape(Rectangle())
                     }
@@ -353,11 +348,11 @@ struct PatchRuleEditorView: View {
                             ProgressView()
                             Text(language.text("patch.importing_replacement"))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .compatForegroundStyle(Color.secondary)
                         }
                     }
                     if !replacementFilename.isEmpty {
-                        LabeledContent(
+                        CompatLabeledContent(
                             language.text("patch.file_size"),
                             value: ByteCountFormatter.string(
                                 fromByteCount: Int64(replacementData.count),
@@ -370,18 +365,18 @@ struct PatchRuleEditorView: View {
                 if let validationMessageKey {
                     Section {
                         Label(language.text(validationMessageKey), systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .compatForegroundStyle(Color.red)
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background { AppPageBackground() }
-            .tint(AppTheme.accent)
+            .compatScrollContentBackgroundHidden()
+            .compatBackground { AppPageBackground() }
+            .compatTint(AppTheme.accent)
             .navigationTitle(language.text(originalRule == nil ? "patch.add_rule" : "patch.edit_rule"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(language.text("common.cancel")) { dismiss() }
+                    Button(language.text("common.cancel")) { presentationMode.wrappedValue.dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("common.done"), action: save)
@@ -452,7 +447,7 @@ struct PatchRuleEditorView: View {
                 replacementFilename: replacementFilename,
                 replacementData: replacementData
             ))
-            dismiss()
+            presentationMode.wrappedValue.dismiss()
         } catch let error as PatchPackageError {
             validationMessageKey = error.localizationKey
         } catch {

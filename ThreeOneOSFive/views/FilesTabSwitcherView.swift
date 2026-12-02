@@ -2,25 +2,25 @@ import SwiftUI
 
 struct FilesTabSwitcherView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @Binding var session: FilesTabSession
     @State private var renameTargetID: UUID?
     @State private var renameText = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             List {
                 ForEach(session.tabs) { tab in
                     Button {
                         session.selectTab(tab.id)
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                     } label: {
                         tabRow(tab)
                     }
                     .buttonStyle(.plain)
                     .contextMenu { tabActions(tab) }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
+                    .compatSwipeActionsTrailing(allowsFullSwipe: false) {
+                        CompatRoleButton(role: .destructive) {
                             session.closeTab(tab.id)
                         } label: {
                             Label(language.text("browser.close_tab"), systemImage: "xmark")
@@ -30,64 +30,65 @@ struct FilesTabSwitcherView: View {
                         } label: {
                             Label(language.text("browser.rename_tab"), systemImage: "pencil")
                         }
-                        .tint(AppTheme.accent)
+                        .compatTint(AppTheme.accent)
                     }
                 }
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background { AppPageBackground() }
+            .compatScrollContentBackgroundHidden()
+            .compatBackground { AppPageBackground() }
             .navigationTitle(language.text("browser.tabs"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.pageBackground.opacity(0.94), for: .navigationBar)
+            .compatNavigationBarBackground(AppTheme.pageBackground.opacity(0.94))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(language.text("common.done")) { dismiss() }
+                    Button(language.text("common.done")) { presentationMode.wrappedValue.dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         session.openTab()
-                        dismiss()
+                        presentationMode.wrappedValue.dismiss()
                     } label: {
                         Image(systemName: "plus")
                     }
                     .accessibilityLabel(language.text("browser.new_tab"))
                 }
             }
-            .alert(
+            .compatTextPromptAlert(
                 language.text("browser.rename_tab"),
-                isPresented: renamePresentation
-            ) {
-                TextField(language.text("browser.tab_name"), text: $renameText)
-                Button(language.text("common.cancel"), role: .cancel) {
-                    renameTargetID = nil
-                }
-                Button(language.text("common.done")) {
+                isPresented: renamePresentation,
+                message: language.text("browser.tab_name_message"),
+                text: $renameText,
+                placeholder: language.text("browser.tab_name"),
+                confirmTitle: language.text("common.done"),
+                cancelTitle: language.text("common.cancel"),
+                onConfirm: {
                     if let renameTargetID {
                         session.renameTab(renameTargetID, to: renameText)
                     }
                     renameTargetID = nil
+                },
+                onCancel: {
+                    renameTargetID = nil
                 }
-            } message: {
-                Text(language.text("browser.tab_name_message"))
-            }
+            )
         }
     }
 
     private func tabRow(_ tab: FilesTabState) -> some View {
         HStack(spacing: 12) {
             Image(systemName: tab.id == session.selectedTabID ? "folder.fill" : "folder")
-                .foregroundStyle(tab.id == session.selectedTabID ? AppTheme.accent : Color.secondary)
+                .compatForegroundStyle(tab.id == session.selectedTabID ? AppTheme.accent : Color.secondary)
                 .frame(width: 28)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(tab.displayTitle(defaultTitle: language.text("browser.tabs_root")))
                     .font(.body.weight(tab.id == session.selectedTabID ? .semibold : .regular))
-                    .foregroundStyle(.primary)
+                    .compatForegroundStyle(Color.primary)
                     .lineLimit(1)
                 Text(tab.currentPath ?? language.text("browser.tabs_root_detail"))
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.system(.caption, design: .monospaced))
+                    .compatForegroundStyle(Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -96,7 +97,7 @@ struct FilesTabSwitcherView: View {
             if tab.id == session.selectedTabID {
                 Image(systemName: "checkmark")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .compatForegroundStyle(AppTheme.accent)
             }
         }
         .contentShape(Rectangle())
@@ -113,9 +114,9 @@ struct FilesTabSwitcherView: View {
         Button {
             session.closeOtherTabs(keeping: tab.id)
         } label: {
-            Label(language.text("browser.close_other_tabs"), systemImage: "square.on.square.dashed")
+            Label(language.text("browser.close_other_tabs"), systemImage: CompatSymbol.resolve("square.on.square.dashed"))
         }
-        Button(role: .destructive) {
+        CompatRoleButton(role: .destructive) {
             session.closeTab(tab.id)
         } label: {
             Label(language.text("browser.close_tab"), systemImage: "xmark")
