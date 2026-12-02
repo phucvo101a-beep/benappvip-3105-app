@@ -4,8 +4,8 @@ enum ExploitSupportPolicy {
     static let verifiedIOS16Range = "16.0–16.7.x"
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.10"
-    static let verifiedIOS26Range = "26.0–26.6.1"
-    static let verifiedIOS27Range = "27.0–27.2.x"
+    static let verifiedIOS26Range = "26.0–26.7.x"
+    static let verifiedIOS27Range = "27.0–27.3 beta 1"
 
     static let verifiedIOS27Builds: [(beta: Int, publicBeta: Int?, build: String)] = [
         (1, nil, "24A5355q"),
@@ -39,10 +39,30 @@ enum ExploitSupportPolicy {
         return false
     }
 
+    /// Returns true when the iOS build has the worse_query technique patched
+    /// (iOS 27.3 beta 2 build 24C5049d and later).
+    static func isWorseQueryPatched(build: String) -> Bool {
+        return WQBridgeIsWorseQueryPatched(build)
+    }
+
+    /// Returns true when worse_query grants are available on this device:
+    /// iOS 26+ with an App Group entitlement and unpatched build.
+    static var worseQueryAvailable: Bool {
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        guard major >= 26 else { return false }
+        return WQBridgeAvailable()
+    }
+
     static func isSupported(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         if major >= 16 && major <= 27 {
             if major == 27 {
-                return minor <= 2
+                // iOS 27.0–27.3 beta 1 (24C5037i): supported.
+                // iOS 27.3 beta 2 (24C5049d) and later: worse_query patched.
+                if minor <= 2 { return true }
+                if minor == 3 {
+                    return !isWorseQueryPatched(build: build)
+                }
+                return false
             }
             return true
         }

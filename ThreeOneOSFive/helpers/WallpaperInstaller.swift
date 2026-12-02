@@ -48,6 +48,9 @@ enum WallpaperInstaller {
 
         var originalNames: [String: [String]] = [:]
         for (identifier, descriptorDirectory) in layout.extensionDescriptorDirectories {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrantAncestors(descriptorDirectory.path)
+            }
             try WallpaperLayoutScanner.validateDirectory(
                 descriptorDirectory,
                 fileManager: fileManager
@@ -446,6 +449,9 @@ enum WallpaperInstaller {
                 isDirectory: true
             )
             guard WallpaperLayoutScanner.isContained(url, in: descriptorsURL) else { continue }
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrantAncestors(url.path)
+            }
             try? fileManager.removeItem(at: url)
         }
     }
@@ -461,6 +467,9 @@ enum WallpaperInstaller {
     }
 
     private static func synchronizeDirectory(_ url: URL) throws {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrant(url.path)
+        }
         let descriptor = open(url.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
         guard descriptor >= 0 else { throw WallpaperLabError.installFailed }
         defer { close(descriptor) }
@@ -566,6 +575,9 @@ enum WallpaperDescriptorRewriter {
                 guard let data = String(identifier).data(using: .utf8) else {
                     throw WallpaperLabError.unsupportedPackage
                 }
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    WQBridgeGrantAncestors(fileURL.path)
+                }
                 try data.write(to: fileURL, options: .atomic)
             case "com.apple.posterkit.provider.contents.userInfo":
                 try updatePropertyList(
@@ -587,6 +599,9 @@ enum WallpaperDescriptorRewriter {
         value: Int
     ) throws {
         do {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrantAncestors(url.path)
+            }
             var format = PropertyListSerialization.PropertyListFormat.binary
             let data = try Data(contentsOf: url)
             guard var propertyList = try PropertyListSerialization.propertyList(
@@ -602,7 +617,15 @@ enum WallpaperDescriptorRewriter {
                 format: format,
                 options: 0
             )
-            try updated.write(to: url, options: .atomic)
+            do {
+                try updated.write(to: url, options: .atomic)
+            } catch {
+                if ExploitSupportPolicy.worseQueryAvailable,
+                   WQBridgeWriteFile(url.path, updated, nil) {
+                    return
+                }
+                throw error
+            }
         } catch let error as WallpaperLabError {
             throw error
         } catch {

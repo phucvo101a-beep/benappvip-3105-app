@@ -11,6 +11,10 @@ struct ThreeOneOSFiveApp: App {
     init() {
         setupLogCapture()
         _ = LocalDevBridge.shared
+        // Initialize WQFiles worse_query engine (iOS 26/27 sandbox grants).
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 {
+            WQBridgeInitialize()
+        }
         log("app: PHUCVN IPA DEV launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 

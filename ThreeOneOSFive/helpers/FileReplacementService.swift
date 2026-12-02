@@ -78,6 +78,12 @@ enum FileReplacementService {
         with sourceURL: URL,
         fileManager: FileManager = .default
     ) throws -> FileReplacementResult {
+        // iOS 27: grant access to target and its parent directory.
+        if ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrantAncestors(targetURL.path)
+            WQBridgeGrantAncestors(sourceURL.path)
+        }
+
         let targetValues = try values(
             for: targetURL,
             missingError: .targetMissing,

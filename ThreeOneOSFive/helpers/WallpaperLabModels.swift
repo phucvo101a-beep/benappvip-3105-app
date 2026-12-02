@@ -98,21 +98,24 @@ enum WallpaperLayoutScanner {
               rootValidator(containerURL) else {
             throw WallpaperLabError.unsafeContainerRoot
         }
+        if ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrant(containerURL.path)
+        }
         try validateDirectory(containerURL, fileManager: fileManager)
 
         let storeURL = containerURL.appendingPathComponent(
             storeRelativePath,
             isDirectory: true
         )
-        guard isContained(storeURL, in: containerURL),
-              fileManager.fileExists(atPath: storeURL.path) else {
-            throw WallpaperLabError.posterStoreUnavailable
-        }
         try validatePathComponents(
             relativePath: storeRelativePath,
             root: containerURL,
             fileManager: fileManager
         )
+        guard isContained(storeURL, in: containerURL),
+              fileManager.fileExists(atPath: storeURL.path) else {
+            throw WallpaperLabError.posterStoreUnavailable
+        }
 
         let generationURLs = try fileManager.contentsOfDirectory(
             at: storeURL,
@@ -131,7 +134,13 @@ enum WallpaperLayoutScanner {
         }
 
         for generationURL in generationURLs {
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrant(generationURL.path)
+            }
             let extensionsURL = generationURL.appendingPathComponent("Extensions", isDirectory: true)
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrant(extensionsURL.path)
+            }
             guard fileManager.fileExists(atPath: extensionsURL.path) else { continue }
             try validateDirectory(extensionsURL, fileManager: fileManager)
 
@@ -142,6 +151,9 @@ enum WallpaperLayoutScanner {
                 options: [.skipsHiddenFiles]
             )
             for extensionURL in extensions {
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    WQBridgeGrant(extensionURL.path)
+                }
                 let values = try extensionURL.resourceValues(
                     forKeys: [.isDirectoryKey, .isSymbolicLinkKey]
                 )
@@ -151,6 +163,9 @@ enum WallpaperLayoutScanner {
                     "descriptors",
                     isDirectory: true
                 )
+                if ExploitSupportPolicy.worseQueryAvailable {
+                    WQBridgeGrant(descriptorsURL.path)
+                }
                 guard fileManager.fileExists(atPath: descriptorsURL.path) else { continue }
                 try validateDirectory(descriptorsURL, fileManager: fileManager)
                 descriptorDirectories[extensionURL.lastPathComponent] = descriptorsURL
@@ -177,6 +192,9 @@ enum WallpaperLayoutScanner {
         _ url: URL,
         fileManager: FileManager = .default
     ) throws {
+        if ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrant(url.path)
+        }
         guard fileManager.fileExists(atPath: url.path) else {
             throw WallpaperLabError.posterStoreUnavailable
         }

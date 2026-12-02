@@ -200,6 +200,7 @@ enum FileManagerService {
             throw FileManagerOperationError.itemAlreadyExists
         }
         do {
+            grantForIO(at: destinationURL)
             try fileManager.createDirectory(
                 at: destinationURL,
                 withIntermediateDirectories: false
@@ -235,6 +236,8 @@ enum FileManagerService {
             throw FileManagerOperationError.itemAlreadyExists
         }
         do {
+            grantForIO(at: sourceURL)
+            grantForIO(at: destinationURL)
             try fileManager.moveItem(at: sourceURL, to: destinationURL)
             return destinationURL
         } catch {
@@ -255,6 +258,7 @@ enum FileManagerService {
             throw FileManagerOperationError.symbolicLinkUnsupported
         }
         do {
+            grantForIO(at: itemURL)
             try fileManager.removeItem(at: itemURL)
         } catch {
             throw FileManagerOperationError.cannotDelete
@@ -750,6 +754,9 @@ enum FileManagerService {
         existingError: FileManagerOperationError,
         failureError: FileManagerOperationError
     ) throws {
+        // iOS 27: grant parent directory access before creating.
+        grantForIO(at: url)
+
         let descriptor = open(
             url.path,
             O_WRONLY | O_CREAT | O_EXCL,
@@ -763,5 +770,13 @@ enum FileManagerService {
             try? FileManager.default.removeItem(at: url)
             throw failureError
         }
+    }
+
+    // MARK: - iOS 27 worse_query grant helpers
+
+    /// Grants sandbox extensions for a target and its parent directory on iOS 26/27.
+    private static func grantForIO(at url: URL) {
+        guard ExploitSupportPolicy.worseQueryAvailable else { return }
+        WQBridgeGrantAncestors(url.path)
     }
 }

@@ -106,7 +106,22 @@ enum LimitedCleanerService {
             root.path,
             O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
         )
-        guard descriptor >= 0 else { throw LimitedCleanerError.unsafeContainerRoot }
+        guard descriptor >= 0 else {
+            // iOS 27: grant access to the container root and retry.
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrantAncestors(root.path)
+                let retryDescriptor = open(
+                    root.path,
+                    O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+                )
+                guard retryDescriptor >= 0 else {
+                    throw LimitedCleanerError.unsafeContainerRoot
+                }
+                defer { close(retryDescriptor) }
+                return try operation(retryDescriptor)
+            }
+            throw LimitedCleanerError.unsafeContainerRoot
+        }
         defer { close(descriptor) }
         return try operation(descriptor)
     }

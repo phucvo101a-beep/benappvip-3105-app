@@ -224,6 +224,7 @@ enum PatchTransaction {
         }
         do {
             for resolved in resolvedRules {
+                grantAccessForIO(at: resolved.target)
                 let existed = fileManager.fileExists(atPath: resolved.target.path)
                 let backupFilename = existed ? "\(resolved.rule.id.uuidString).original" : nil
                 let appliedFilename = project.isPrivate
@@ -284,6 +285,7 @@ enum PatchTransaction {
 
         do {
             for resolved in resolvedDirectories where !fileManager.fileExists(atPath: resolved.target.path) {
+                grantAccessForDirectory(at: resolved.target)
                 try fileManager.createDirectory(
                     at: resolved.target,
                     withIntermediateDirectories: false
@@ -856,8 +858,12 @@ enum PatchTransaction {
             .split(separator: "/")
             .map(String.init)
         var cursor = PatchPathValidator.canonicalFileURL(containerRoot)
+        grantAccessForDirectory(at: cursor)
         for component in components.dropLast() {
             cursor.appendPathComponent(component, isDirectory: true)
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrant(cursor.path)
+            }
             guard fileManager.fileExists(atPath: cursor.path) else {
                 if allowMissingParents { break }
                 throw PatchPackageError.applyFailed
@@ -870,6 +876,7 @@ enum PatchTransaction {
                 throw PatchPackageError.applyFailed
             }
         }
+        grantAccessForIO(at: target)
         if fileManager.fileExists(atPath: target.path) {
             let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard values.isSymbolicLink != true else {
@@ -890,8 +897,12 @@ enum PatchTransaction {
         let components = try PatchPathValidator.canonicalRelativePath(relativePath)
             .split(separator: "/").map(String.init)
         var cursor = PatchPathValidator.canonicalFileURL(containerRoot)
+        grantAccessForDirectory(at: cursor)
         for component in components {
             cursor.appendPathComponent(component, isDirectory: true)
+            if ExploitSupportPolicy.worseQueryAvailable {
+                WQBridgeGrant(cursor.path)
+            }
             guard fileManager.fileExists(atPath: cursor.path) else { break }
             let values = try cursor.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard values.isSymbolicLink != true else {
@@ -901,6 +912,7 @@ enum PatchTransaction {
                 throw PatchPackageError.applyFailed
             }
         }
+        grantAccessForDirectory(at: target)
         if fileManager.fileExists(atPath: target.path) {
             let values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard values.isSymbolicLink != true, values.isDirectory == true else {
@@ -921,6 +933,9 @@ enum PatchTransaction {
         preservingExistingAttributes: Bool,
         fileManager: FileManager
     ) throws {
+        // iOS 27: grant access to the target's parent directory and the target itself.
+        grantAccessForIO(at: target)
+
         let staging = target.deletingLastPathComponent()
             .appendingPathComponent(".3105-patch-\(UUID().uuidString)")
         var attributes: [FileAttributeKey: Any] = [:]
@@ -930,6 +945,13 @@ enum PatchTransaction {
             if let protection = current[.protectionKey] { attributes[.protectionKey] = protection }
         }
         guard fileManager.createFile(atPath: staging.path, contents: data, attributes: attributes) else {
+            // iOS 27 fallback: if staging+rename fails, try in-place write via WQBridge.
+            if ExploitSupportPolicy.worseQueryAvailable {
+                let nsData = data as NSData
+                if WQBridgeWriteFile(target.path, nsData as Data, nil) {
+                    return
+                }
+            }
             throw PatchPackageError.applyFailed
         }
         defer { try? fileManager.removeItem(at: staging) }
@@ -937,6 +959,14 @@ enum PatchTransaction {
         try handle.synchronize()
         try handle.close()
         guard rename(staging.path, target.path) == 0 else {
+            // iOS 27 fallback: rename may fail even with grants.
+            if ExploitSupportPolicy.worseQueryAvailable {
+                let nsData = data as NSData
+                if WQBridgeWriteFile(target.path, nsData as Data, nil) {
+                    try? fileManager.removeItem(at: staging)
+                    return
+                }
+            }
             throw PatchPackageError.applyFailed
         }
     }
@@ -947,6 +977,9 @@ enum PatchTransaction {
         preservingExistingAttributes: Bool = false,
         fileManager: FileManager
     ) throws {
+        grantAccessForIO(at: source)
+        grantAccessForIO(at: target)
+
         let staging = target.deletingLastPathComponent()
             .appendingPathComponent(".3105-restore-\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: staging) }
@@ -968,6 +1001,11 @@ enum PatchTransaction {
         try handle.synchronize()
         try handle.close()
         guard rename(staging.path, target.path) == 0 else {
+            if ExploitSupportPolicy.worseQueryAvailable,
+               let sourceData = try? Data(contentsOf: source),
+               WQBridgeWriteFile(target.path, sourceData, nil) {
+                return
+            }
             throw PatchPackageError.restoreFailed
         }
     }
@@ -987,6 +1025,7 @@ enum PatchTransaction {
     }
 
     private static func digestFile(_ url: URL) throws -> Data {
+        grantAccessForIO(at: url)
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()
@@ -998,5 +1037,23 @@ enum PatchTransaction {
 
     private static func containerFingerprint(_ url: URL) -> Data {
         digest(Data(PatchPathValidator.canonicalFileURL(url).path.utf8))
+    }
+
+    // MARK: - iOS 27 worse_query grant helpers
+
+    /// Grants sandbox extensions for a target file and its parent directory.
+    /// On iOS 26/27 "a container root extension was not enough to open a file
+    /// two levels down for writing, so writes always ask for the file's own
+    /// folder first" (WQAccess.m). No-op on iOS < 26 or when worse_query is
+    /// unavailable.
+    private static func grantAccessForIO(at url: URL) {
+        guard ExploitSupportPolicy.worseQueryAvailable else { return }
+        WQBridgeGrantAncestors(url.path)
+    }
+
+    /// Grants access for a directory and its ancestors.
+    private static func grantAccessForDirectory(at url: URL) {
+        guard ExploitSupportPolicy.worseQueryAvailable else { return }
+        WQBridgeGrantAncestors(url.path)
     }
 }

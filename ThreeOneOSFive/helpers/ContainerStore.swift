@@ -97,11 +97,23 @@ enum ContainerStore {
         var lookupError: NSString?
         if let path = MCMActivateContainerPath(2, bundleID, false, &lookupError),
            isApplicationContainerPath(path) {
+            // On iOS 27, also grant the container root so nested access works.
+            if shouldUseBadQuery {
+                WQBridgeGrant(path)
+            }
             log("patch: MHA-C2 resolved \(bundleID)")
             return path
         }
         let detail = lookupError.map(String.init) ?? "unavailable"
         log("patch: MHA-C2 could not resolve \(bundleID), detail=\(detail)")
+
+        // iOS 26/27: Try worse_query LaunchServices csstore + container label scan.
+        if shouldUseBadQuery, ExploitSupportPolicy.worseQueryAvailable {
+            if let wqPath = resolveAppContainerPathByWQScan(bundleID: bundleID) {
+                log("patch: WQBridge scan resolved \(bundleID)")
+                return wqPath
+            }
+        }
 
         // Fallback for iOS builds where MCM refuses to hand out sandbox
         // tokens (e.g. iOS 18.1.x): scan the app-data root with the inode
@@ -114,9 +126,41 @@ enum ContainerStore {
         return nil
     }
 
+    /// Resolves an app container using WQBridge worse_query enumerate +
+    /// container label (xattr / identity / LaunchServices csstore).
+    private static func resolveAppContainerPathByWQScan(bundleID: String) -> String? {
+        // Try LaunchServices container paths first (fast, no inode scan).
+        if let lsPaths = WQBridgeLSContainerPaths(nil) {
+            for path in lsPaths {
+                guard isApplicationContainerPath(path) else { continue }
+                if let label = WQBridgeContainerLabel(path), label == bundleID {
+                    WQBridgeGrant(path)
+                    return ContainerDiscoveryMerger.canonicalPath(path)
+                }
+            }
+        }
+
+        // Full inode enumerate with dynamic volume max inode (pass 0).
+        if let dirs = WQBridgeEnumerate(appDataRoot, 0) {
+            for dir in dirs {
+                guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
+                if let label = WQBridgeContainerLabel(dir), label == bundleID {
+                    let canonical = ContainerDiscoveryMerger.canonicalPath(dir)
+                    guard isApplicationContainerPath(canonical) else { continue }
+                    WQBridgeGrant(canonical)
+                    return canonical
+                }
+            }
+        }
+
+        return nil
+    }
+
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
-        // iOS < 26: kernel R/W is enough, no need to require full sandbox escape
-        if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess() {
+        // iOS < 26: kernel R/W is enough, no need to require full sandbox escape.
+        // iOS 26+: WQBridge grants allow reading metadata even without kexploit.
+        let hasWQ = shouldUseBadQuery && ExploitSupportPolicy.worseQueryAvailable
+        if !hasWQ && KernelExploit.requiresSandboxEscape && !KernelExploit.hasSandboxAccess() {
             log("patch: metadata scan skipped — sandbox access not active")
             return nil
         }
@@ -457,6 +501,15 @@ enum ContainerStore {
             return names.map { (clean as NSString).appendingPathComponent($0) }
         }
 
+        // iOS 26/27: prefer WQBridge enumerate (dynamic inode limit, App Group
+        // symlink swap, automatic grant). Pass maxInode=0 for auto-detection.
+        if shouldUseBadQuery, ExploitSupportPolicy.worseQueryAvailable {
+            if let wqDirs = WQBridgeEnumerate(clean, 0), !wqDirs.isEmpty {
+                log("enumerate: WQBridge for \(clean) -> \(wqDirs.count) entries")
+                return wqDirs
+            }
+        }
+
         var pathC = clean.utf8CString.map { Int8($0) }
         guard let result = bad_query_list(&pathC, maxInode) else {
             log("enumerate: NULL for \(clean)")
@@ -478,6 +531,15 @@ enum ContainerStore {
                 return names.map { (path as NSString).appendingPathComponent($0) }
             }
             return enumerateDirectories(path: path)
+        }
+
+        // iOS 26/27: prefer WQBridge grant (App Group symlink swap).
+        if ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrant(path)
+            if let names = try? FileManager.default.contentsOfDirectory(atPath: path), !names.isEmpty {
+                return names.map { (path as NSString).appendingPathComponent($0) }
+            }
+            // Fall through to WQBridge enumerate with dynamic inode.
         }
 
         let handle = grantContainerAccess(path)
@@ -510,6 +572,16 @@ enum ContainerStore {
         }
         if data == nil { data = try? Data(contentsOf: URL(fileURLWithPath: metadataPath)) }
 
+        // iOS 26/27: fopen and Data(contentsOf:) may fail with EPERM
+        // when the metadata plist is root-only (0600). Use WQBridge to
+        // grant access and read it via worse_query.
+        if data == nil, ExploitSupportPolicy.worseQueryAvailable {
+            WQBridgeGrantAncestors(metadataPath)
+            if let wqData = WQBridgeReadFile(metadataPath, 65536, nil) {
+                data = wqData
+            }
+        }
+
         guard let validData = data,
               let plist = try? PropertyListSerialization.propertyList(from: validData, options: [], format: nil) as? [String: Any] else {
             return nil
@@ -532,6 +604,14 @@ enum ContainerStore {
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
+
+        // iOS 26/27: prefer WQBridge grant (App Group Caches symlink swap).
+        if ExploitSupportPolicy.worseQueryAvailable {
+            if WQBridgeGrant(clean) {
+                return Int64(BAD_QUERY_SYNTHETIC_HANDLE)
+            }
+        }
+
         var pathC = clean.utf8CString.map { Int8($0) }
         return bad_query(&pathC, true, nil, false)
     }
@@ -549,6 +629,25 @@ enum ContainerStore {
         let apps = dirs.compactMap { dir -> InstalledApp? in
             let uuid = (dir as NSString).lastPathComponent
             guard UUID(uuidString: uuid) != nil else { return nil }
+
+            // iOS 26/27: use WQBridge container label for fast, reliable
+            // bundle-ID identification without reading metadata plists.
+            if ExploitSupportPolicy.worseQueryAvailable,
+               let label = WQBridgeContainerLabel(dir) {
+                let bundleID = label.trimmingCharacters(in: .whitespacesAndNewlines)
+                if ContainerBundleCandidateResolver.isValidBundleIdentifier(bundleID),
+                   !bundleID.hasPrefix("systemgroup.") {
+                    let displayName = WQBridgeDisplayName(bundleID) ?? ""
+                    return InstalledApp(
+                        bundleID: bundleID,
+                        name: displayName.isEmpty ? bundleID : displayName,
+                        containerPath: dir,
+                        version: "",
+                        icon: nil
+                    )
+                }
+            }
+
             let fallback = ContainerIdentityResolver.fallbackIdentity(containerPath: dir)
             return InstalledApp(
                 bundleID: fallback.bundleID,
@@ -568,6 +667,30 @@ enum ContainerStore {
         launchServicesIdentifiers: Set<String>
     ) -> InstalledApp? {
         guard UUID(uuidString: fallback.bundleID) != nil else { return fallback }
+
+        // iOS 26/27: Try WQBridge container label (xattr + identity attribute +
+        // container_query map + LaunchServices csstore). This is the most
+        // reliable method on iOS 27 where metadata plists are root-only.
+        if ExploitSupportPolicy.worseQueryAvailable {
+            if let label = WQBridgeContainerLabel(fallback.containerPath) {
+                let bundleID = label.trimmingCharacters(in: .whitespacesAndNewlines)
+                if ContainerBundleCandidateResolver.isValidBundleIdentifier(bundleID),
+                   !bundleID.hasPrefix("systemgroup.") {
+                    let displayName = WQBridgeDisplayName(bundleID) ?? ""
+                    let info = appInfoForBundleID(bundleID) as? [String: Any] ?? [:]
+                    let resolvedName = displayName.isEmpty
+                        ? (info["name"] as? String ?? bundleID)
+                        : displayName
+                    return InstalledApp(
+                        bundleID: bundleID,
+                        name: resolvedName,
+                        containerPath: fallback.containerPath,
+                        version: info["version"] as? String ?? "",
+                        icon: info["icon"] as? UIImage
+                    )
+                }
+            }
+        }
 
         // Read the MCM metadata plist directly. With the sandbox escape
         // active the raw read succeeds even when every MCM/bad_query grant
