@@ -770,7 +770,10 @@ struct AppDataBrowserView: View {
                 bundleMetadata: bundleMetadata
             )
             let filesystemApps = ContainerStore.containersFromFilesystem()
-            let baseIdentifiedApps = mcmApps + apiApps + localDevApps
+            let legacyIOSApps = LegacyIOS14To16ContainerAccess.isLegacyIOSRange
+                ? LegacyIOS14To16ContainerAccess.discoverInstalledApps(knownApps: mcmApps + apiApps + localDevApps)
+                : []
+            let baseIdentifiedApps = mcmApps + apiApps + legacyIOSApps + localDevApps
             var result = ContainerDiscoveryMerger.merge(
                 enumerated: filesystemApps,
                 identified: baseIdentifiedApps,

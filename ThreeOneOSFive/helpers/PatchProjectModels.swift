@@ -179,6 +179,7 @@ enum PatchPackageError: Error, Equatable {
     case invalidProject
     case keychainFailed
     case targetAppUnavailable(String)
+    case targetAppAccessDenied(String, String)
     case symbolicLinkUnsupported
     case targetOccupied(String)
     case projectAlreadyApplied
@@ -206,6 +207,7 @@ extension PatchPackageError: LocalizedError {
         case .invalidProject: return "patch.error.invalid_project"
         case .keychainFailed: return "patch.error.keychain"
         case .targetAppUnavailable: return "patch.error.app_unavailable"
+        case .targetAppAccessDenied: return "patch.error.app_access_denied"
         case .targetOccupied: return "patch.error.target_occupied"
         case .projectAlreadyApplied: return "patch.error.already_applied"
         case .restoreTargetsChanged: return "patch.error.restore_targets_changed"
@@ -238,6 +240,8 @@ extension PatchPackageError: LocalizedError {
         switch self {
         case .targetAppUnavailable(let bundleID), .targetOccupied(let bundleID):
             return bundleID
+        case .targetAppAccessDenied(_, let detail):
+            return detail
         case .restoreTargetsChanged(let paths):
             return paths.joined(separator: "\n")
         default:
@@ -321,7 +325,10 @@ enum PatchPathValidator {
         let path = try canonicalRelativePath(relativePath)
         let root = canonicalFileURL(containerRoot)
 
-        guard root.deletingLastPathComponent().path == applicationRoot,
+        let validApplicationRoot = root.deletingLastPathComponent().path == applicationRoot
+            || (LegacyIOS14To16ContainerAccess.isLegacyIOSRange
+                && LegacyIOS14To16ContainerAccess.isApplicationContainerPath(root.path))
+        guard validApplicationRoot,
               UUID(uuidString: root.lastPathComponent) != nil
         else {
             throw PatchPackageError.unsafeTargetPath

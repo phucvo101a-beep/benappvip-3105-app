@@ -2922,6 +2922,8 @@ struct ProxyModPresetDetailView: View {
                     switch error {
                     case .targetAppUnavailable:
                         alertMessage = "Không tìm thấy game Free Fire (FFVN) trên thiết bị!"
+                    case .targetAppAccessDenied(_, let detail):
+                        alertMessage = detail
                     case .projectAlreadyApplied:
                         alertMessage = "Bản mod \(mod.name) đã được áp dụng trước đó rồi."
                     case .targetOccupied(let target):
