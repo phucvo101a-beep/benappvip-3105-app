@@ -222,7 +222,12 @@ extension PatchPackageError: LocalizedError {
     }
 
     var errorDescription: String? {
-        let message = String(localized: String.LocalizationValue(localizationKey))
+        let message: String
+        if #available(iOS 15.0, *) {
+            message = String(localized: String.LocalizationValue(localizationKey))
+        } else {
+            message = NSLocalizedString(localizationKey, comment: "")
+        }
         if let localizationArgument {
             return String(format: message, localizationArgument)
         }

@@ -34,7 +34,11 @@ extension WallpaperLabError: LocalizedError {
     }
 
     var errorDescription: String? {
-        String(localized: String.LocalizationValue(localizationKey))
+        if #available(iOS 15.0, *) {
+            return String(localized: String.LocalizationValue(localizationKey))
+        } else {
+            return NSLocalizedString(localizationKey, comment: "")
+        }
     }
 }
 

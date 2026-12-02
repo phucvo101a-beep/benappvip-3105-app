@@ -249,7 +249,7 @@ struct CompatNavigationStack<Content: View>: View {
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            NavigationStack(content: content)
+            NavigationStack(root: content)
         } else {
             NavigationView(content: content)
                 .navigationViewStyle(StackNavigationViewStyle())
@@ -490,7 +490,7 @@ struct CompatShareURLButton<Label: View>: View {
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            ShareLink(item: url, label: labelBuilder)
+            ShareLink(item: url) { labelBuilder() }
         } else {
             Button(action: { CompatSharePresenter.present(items: [url]) }, label: labelBuilder)
         }
@@ -508,7 +508,7 @@ struct CompatShareTextButton<Label: View>: View {
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            ShareLink(item: text, label: labelBuilder)
+            ShareLink(item: text) { labelBuilder() }
         } else {
             Button(action: { CompatSharePresenter.present(items: [text]) }, label: labelBuilder)
         }
@@ -646,7 +646,7 @@ private struct CompatTextPromptAlertModifier: ViewModifier {
         if #available(iOS 16.0, *) {
             content.alert(title, isPresented: $isPresented) {
                 TextField(placeholder, text: $text)
-                CompatRoleButton(cancelTitle, role: .cancel, action: onCancel)
+                Button(cancelTitle, role: .cancel, action: onCancel)
                 Button(confirmTitle, action: onConfirm)
             } message: {
                 if let message {
@@ -993,12 +993,12 @@ extension View {
     ) -> some View {
         Group {
             if #available(iOS 15.0, *) {
-                task(priority: priority) { @MainActor in
+                task(priority: priority) {
                     await action()
                 }
             } else {
                 onAppear {
-                    Task(priority: priority) { @MainActor in
+                    Task(priority: priority) {
                         await action()
                     }
                 }
@@ -1013,17 +1013,17 @@ extension View {
     ) -> some View {
         Group {
             if #available(iOS 15.0, *) {
-                task(id: id, priority: priority) { @MainActor in
+                task(id: id, priority: priority) {
                     await action()
                 }
             } else {
                 onAppear {
-                    Task(priority: priority) { @MainActor in
+                    Task(priority: priority) {
                         await action()
                     }
                 }
                 .onChange(of: id) { _ in
-                    Task(priority: priority) { @MainActor in
+                    Task(priority: priority) {
                         await action()
                     }
                 }
