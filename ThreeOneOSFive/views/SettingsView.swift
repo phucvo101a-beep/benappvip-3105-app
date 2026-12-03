@@ -31,19 +31,7 @@ struct SettingsView: View {
 
                         SettingsRowDivider()
 
-                        HStack {
-                            SettingsSymbol(symbol: "clock.badge.checkmark.fill", tint: keyAuth.isPermanent ? AppTheme.accent : (keyAuth.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Thời hạn sử dụng")
-                                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                                    .compatForegroundStyle(Color.white)
-                                Text(keyAuth.remainingCountdownText.isEmpty ? (keyAuth.isPermanent ? "Vĩnh Viễn (Trọn đời)" : "Đang kiểm tra...") : keyAuth.remainingCountdownText)
-                                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                                    .compatForegroundStyle(keyAuth.isPermanent ? AppTheme.accent : (keyAuth.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 4)
+                        SettingsLicenseCountdownRow(isPermanent: keyAuth.isPermanent)
 
                         SettingsRowDivider()
                         SettingsValueRow(

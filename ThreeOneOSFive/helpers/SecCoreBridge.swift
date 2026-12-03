@@ -189,12 +189,12 @@ final class SecCoreBridge {
         return parseGateJSON(String(cString: ptr), isPreflight: false)
     }
 
-    /// Combines CryptoKit signature validation state, C-ABI vault check & opaque state arithmetic.
+    /// Combines CryptoKit signature validation state, fast C-ABI vault check & opaque state arithmetic.
     func isActiveTicketValid(_ ticket: RuntimeSessionTicket?) -> Bool {
         guard let ticket, ticket.ed25519Verified, !ticket.rawTicket.isEmpty else {
             return false
         }
-        if detectSwiftTamper() {
+        if hasBlockedSwiftEnv() {
             wipeSession()
             return false
         }

@@ -26,13 +26,14 @@ struct PatchProjectsView: View {
     @State private var selectedModCategory: ProxyModCategory = .aim
     @Namespace private var modCategoryNamespace
     @State private var showProxyManager = false
-    @State private var proxyModRefreshID = UUID()
+    @State private var receiptRevision = 0
     @State private var wallpaperPackages: [WallpaperStagedPackage] = []
     @State private var wallpaperImportFeedback: WallpaperImportFeedback?
     @State private var wallpaperPendingDeletion: WallpaperStagedPackage?
     @State private var isImportingWallpapers = false
     @State private var showSimulatedWallpaperDetail = false
     @State private var simulatedWallpaperDetailGate = OneShotPresentationGate()
+    let isActive: Bool
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
 
@@ -48,9 +49,11 @@ struct PatchProjectsView: View {
     }
 
     init(
+        isActive: Bool = true,
         onOpenSettings: @escaping () -> Void = {},
         onOpenLogs: @escaping () -> Void = {}
     ) {
+        self.isActive = isActive
         self.onOpenSettings = onOpenSettings
         self.onOpenLogs = onOpenLogs
 #if targetEnvironment(simulator)
@@ -103,7 +106,7 @@ struct PatchProjectsView: View {
                             StudioEyebrow(text: "PROXY • \(selectedModCategory.title)")
                             Spacer(minLength: 4)
                             HStack(spacing: 6) {
-                                PulseLED(color: hasMaintenance ? Color.orange : AppTheme.success, size: 6, isAnimated: !hasMaintenance)
+                                PulseLED(color: hasMaintenance ? Color.orange : AppTheme.success, size: 6, isAnimated: isActive && !hasMaintenance)
                                 Text(hasMaintenance ? "Có gói bảo trì" : "Tất cả ổn định")
                                     .font(.system(size: 10, weight: .bold, design: .rounded))
                                     .compatForegroundStyle(hasMaintenance ? Color.orange : AppTheme.success)
@@ -132,17 +135,16 @@ struct PatchProjectsView: View {
                                 ForEach(Array(categoryPresets.enumerated()), id: \.element.id) { index, mod in
                                     NavigationLink(destination:
                                         ProxyModPresetDetailView(mod: mod, onModified: {
-                                            proxyModRefreshID = UUID()
+                                            receiptRevision &+= 1
                                         })
                                     ) {
-                                        tacticalModuleCard(mod, index: index)
+                                        tacticalModuleCard(mod, index: index, revision: receiptRevision)
                                     }
                                     .buttonStyle(TactileButtonStyle(cornerRadius: 20))
                                 }
                             }
                         }
                     }
-                    .id(proxyModRefreshID)
                 }
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
@@ -276,6 +278,13 @@ struct PatchProjectsView: View {
             .onAppear {
                 reloadWallpaperPackages()
                 consumeExternalImport()
+                let presetIDs = ProxyModPreset.presets.map { $0.id }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    DevicePatchService.preloadReceipts(for: presetIDs)
+                    DispatchQueue.main.async {
+                        receiptRevision &+= 1
+                    }
+                }
 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.arguments.contains(
                     "--simulate-wallpaper-detail"
@@ -535,7 +544,7 @@ struct PatchProjectsView: View {
                 Button {
                     guard !isSelected else { return }
                     DevHaptics.light()
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         selectedModCategory = category
                     }
                 } label: {
@@ -604,7 +613,8 @@ struct PatchProjectsView: View {
         .padding(.vertical, 4)
     }
 
-    private func tacticalModuleCard(_ mod: ProxyModPreset, index: Int) -> some View {
+    private func tacticalModuleCard(_ mod: ProxyModPreset, index: Int, revision: Int) -> some View {
+        let _ = revision >= 0
         let isApplied = DevicePatchService.latestReceipt(projectID: mod.id) != nil
         let runtimeStatus = keyAuth.presetStatus(for: mod.fileName)
         let isMaintenance = runtimeStatus?.isMaintenance ?? false
@@ -633,7 +643,7 @@ struct PatchProjectsView: View {
                         .padding(.vertical, 2.5)
                         .compatBackground(Color.orange.opacity(0.14), in: Capsule())
                 } else {
-                    PulseLED(color: AppTheme.success, size: 6)
+                    PulseLED(color: AppTheme.success, size: 6, isAnimated: false)
                 }
             }
 

@@ -129,6 +129,7 @@ struct ContentView: View {
             )
         case .installed:
             PatchProjectsView(
+                isActive: selectedVisibleSection == .installed,
                 onOpenSettings: openSettings,
                 onOpenLogs: openLogs
             )
@@ -208,7 +209,7 @@ private struct StudioTabBar: View {
                     if reduceMotion {
                         selectedTab = section.rawValue
                     } else {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.76)) {
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.82)) {
                             selectedTab = section.rawValue
                         }
                     }
@@ -267,28 +268,34 @@ private struct StudioTabBar: View {
         .padding(.vertical, 4)
         .frame(height: 58)
         .compatBackground {
-            ZStack {
-                CompatMaterialView(kind: .ultraThin)
-                    .clipShape(Capsule())
-                Capsule()
-                    .fill(DevUIStyle.dockTint.opacity(0.75))
-            }
-            .compatOverlay {
-                Capsule()
-                    .strokeBorder(
-                        LinearGradient(
-                            stops: [
-                                .init(color: Color.white.opacity(0.20), location: 0.0),
-                                .init(color: Color.white.opacity(0.06), location: 0.45),
-                                .init(color: Color.white.opacity(0.02), location: 1.0)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.75
-                    )
-            }
-            .shadow(color: .black.opacity(0.55), radius: 18, y: 10)
+            Capsule()
+                .fill(DevUIStyle.dockTint.opacity(0.86))
+                .shadow(color: .black.opacity(0.50), radius: 16, y: 8)
+                .compatOverlay {
+                    ZStack {
+                        CompatMaterialView(kind: .ultraThin)
+                            .clipShape(Capsule())
+                        Capsule()
+                            .fill(DevUIStyle.dockTint.opacity(0.68))
+                    }
+                    .compositingGroup()
+                    .allowsHitTesting(false)
+                }
+                .compatOverlay {
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white.opacity(0.20), location: 0.0),
+                                    .init(color: Color.white.opacity(0.06), location: 0.45),
+                                    .init(color: Color.white.opacity(0.02), location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 0.75
+                        )
+                }
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)

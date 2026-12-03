@@ -315,6 +315,7 @@ final class PatchProjectStore: ObservableObject {
     func delete(_ item: PatchLibraryItem) {
         do {
             try PatchProjectLibrary.delete(item)
+            DevicePatchService.invalidateReceiptCache(for: item.id)
             reload()
         } catch let error as PatchPackageError {
             present(error)

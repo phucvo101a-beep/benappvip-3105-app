@@ -169,6 +169,7 @@ struct DotMatrixBackground: View {
                 endRadius: 210
             )
         }
+        .drawingGroup(opaque: false)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -216,6 +217,7 @@ struct CornerReticles: View {
                 style: StrokeStyle(lineWidth: 1, lineCap: .square, lineJoin: .miter)
             )
         }
+        .drawingGroup(opaque: false)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -233,7 +235,11 @@ struct PulseLED: View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
-            .shadow(color: color.opacity(0.65), radius: 3)
+            .compatBackground {
+                Circle()
+                    .fill(color.opacity(0.24))
+                    .frame(width: size * 1.85, height: size * 1.85)
+            }
             .compatOverlay {
                 if !reduceMotion && isAnimated {
                     Circle()
@@ -243,16 +249,31 @@ struct PulseLED: View {
                 }
             }
             .onAppear {
-                guard !reduceMotion && isAnimated, !isPulsing else { return }
-                withAnimation(.easeOut(duration: 2.2).repeatForever(autoreverses: false)) {
-                    isPulsing = true
-                }
+                updatePulseAnimation(active: isAnimated)
+            }
+            .onChange(of: isAnimated) { active in
+                updatePulseAnimation(active: active)
             }
             .accessibilityHidden(true)
     }
+
+    private func updatePulseAnimation(active: Bool) {
+        guard !reduceMotion, active else {
+            if isPulsing {
+                withAnimation(.linear(duration: 0.05)) {
+                    isPulsing = false
+                }
+            }
+            return
+        }
+        guard !isPulsing else { return }
+        withAnimation(.easeOut(duration: 2.2).repeatForever(autoreverses: false)) {
+            isPulsing = true
+        }
+    }
 }
 
-/// Crisp bare SF Symbol with soft radial glow (replaces bulky gray square boxes).
+/// Crisp bare SF Symbol icon with fixed alignment frame and zero offscreen shadow overhead.
 struct AppRowIcon: View {
     let systemName: String
     var tint: Color = AppTheme.accent
@@ -264,7 +285,6 @@ struct AppRowIcon: View {
         Image(systemName: CompatSymbol.resolve(systemName))
             .font(.system(size: symbolSize, weight: .semibold))
             .compatForegroundStyle(tint)
-            .shadow(color: tint.opacity(glowOpacity), radius: 6, y: 1)
             .frame(width: frameSize, height: frameSize)
             .accessibilityHidden(true)
     }
@@ -358,12 +378,12 @@ struct StudioPanel<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .compatBackground(
-                DevUIStyle.cardBase,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+            .compatBackground {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(DevUIStyle.cardBase)
+                    .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
+            }
             .compatOverlay { SpecularRimBorder(cornerRadius: cornerRadius) }
-            .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
     }
 }
 
@@ -411,16 +431,18 @@ struct BrandIdentityPanel: View {
                 .accessibilityHidden(true)
         }
         .padding(16)
-        .compatBackground(
-            LinearGradient(
-                colors: [DevUIStyle.cardElevated, DevUIStyle.cardBase],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-        )
+        .compatBackground {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [DevUIStyle.cardElevated, DevUIStyle.cardBase],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .shadow(color: .black.opacity(0.32), radius: 16, y: 7)
+        }
         .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
-        .shadow(color: .black.opacity(0.32), radius: 18, y: 8)
     }
 }
 
@@ -429,11 +451,12 @@ struct AppStatusPill: View {
     var tint: Color = AppTheme.success
     var systemName: String = "checkmark.circle.fill"
     var usePulseLED: Bool = false
+    var isPulseAnimated: Bool = true
 
     var body: some View {
         HStack(spacing: 6) {
             if usePulseLED {
-                PulseLED(color: tint, size: 6)
+                PulseLED(color: tint, size: 6, isAnimated: isPulseAnimated)
             } else {
                 Image(systemName: CompatSymbol.resolve(systemName))
                     .font(.system(size: 10, weight: .bold))
@@ -534,17 +557,17 @@ struct AppTopSafeAreaBlurModifier: ViewModifier {
             .frame(height: 1)
             .allowsHitTesting(false)
             .compatBackground {
-                VStack(spacing: 0) {
-                    CompatMaterialView(kind: .ultraThin)
-                        .compatOverlay { DevUIStyle.canvas.opacity(0.82) }
-                    LinearGradient(
-                        colors: [DevUIStyle.canvas.opacity(0.88), DevUIStyle.canvas.opacity(0.45), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 16)
-                }
-                .padding(.bottom, -16)
+                LinearGradient(
+                    stops: [
+                        .init(color: DevUIStyle.canvas.opacity(0.96), location: 0.0),
+                        .init(color: DevUIStyle.canvas.opacity(0.78), location: 0.58),
+                        .init(color: DevUIStyle.canvas.opacity(0.0), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 22)
+                .padding(.bottom, -21)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
             }
@@ -574,7 +597,7 @@ struct TactileButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .compatOverlay {
-                if showRimHighlight && configuration.isPressed {
+                if showRimHighlight {
                     SpecularRimBorder(
                         cornerRadius: cornerRadius,
                         color: .white,
@@ -583,11 +606,12 @@ struct TactileButtonStyle: ButtonStyle {
                         bottomOpacity: 0.02,
                         lineWidth: 1.0
                     )
+                    .opacity(configuration.isPressed ? 1.0 : 0.0)
                 }
             }
             .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
             .opacity(configuration.isPressed ? 0.93 : 1.0)
-            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: configuration.isPressed)
+            .animation(.interactiveSpring(response: 0.22, dampingFraction: 0.78), value: configuration.isPressed)
     }
 }
 

@@ -236,7 +236,6 @@ struct AppDataBrowserView: View {
         }
         .compatScrollDismissesKeyboard(.interactively)
         .compatBackground { AppPageBackground() }
-        .compositingGroup()
     }
 
     private var browserHero: some View {
@@ -249,7 +248,7 @@ struct AppDataBrowserView: View {
                 HStack {
                     StudioEyebrow(text: "PHUCVN  /  DATA STUDIO")
                     Spacer(minLength: 8)
-                    AppStatusPill(title: apps.isEmpty ? "READY" : "LIVE", tint: AppTheme.success, usePulseLED: true)
+                    AppStatusPill(title: apps.isEmpty ? "READY" : "LIVE", tint: AppTheme.success, usePulseLED: true, isPulseAnimated: isActive)
                 }
 
                 HStack(alignment: .bottom, spacing: 12) {
@@ -282,9 +281,12 @@ struct AppDataBrowserView: View {
         }
         .frame(minHeight: 118)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .compatBackground {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(DevUIStyle.cardBase)
+                .shadow(color: .black.opacity(0.30), radius: 14, y: 6)
+        }
         .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
-        .shadow(color: .black.opacity(0.30), radius: 14, y: 6)
-        .compositingGroup()
     }
 
     private var appSearchField: some View {

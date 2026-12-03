@@ -11,6 +11,101 @@ enum SecurityGatePhase: Equatable {
     case unlocked(RuntimeSessionTicket)
 }
 
+/// Isolates 1Hz countdown updates from `KeyAuthManager` so scrolling and other tabs stay 120Hz without re-rendering every second.
+final class KeyCountdownStore: ObservableObject {
+    static let shared = KeyCountdownStore()
+
+    @Published private(set) var remainingCountdownText: String = ""
+    @Published private(set) var secondsRemaining: TimeInterval = 0
+
+    private init() {}
+
+    func updatePermanent() {
+        let text = "Vĩnh Viễn (Trọn Đời)"
+        if remainingCountdownText != text {
+            remainingCountdownText = text
+        }
+        if secondsRemaining != 999_999_999 {
+            secondsRemaining = 999_999_999
+        }
+    }
+
+    func clear() {
+        if !remainingCountdownText.isEmpty {
+            remainingCountdownText = ""
+        }
+        if secondsRemaining != 0 {
+            secondsRemaining = 0
+        }
+    }
+
+    func updateTimed(seconds: TimeInterval) {
+        let clamped = max(0, seconds)
+        let total = Int(clamped)
+        let days = total / 86400
+        let hours = (total % 86400) / 3600
+        let minutes = (total % 3600) / 60
+        let secs = total % 60
+        let formatted: String
+        if days > 0 {
+            formatted = String(format: "%d ngày %02d:%02d:%02d", days, hours, minutes, secs)
+        } else if hours > 0 {
+            formatted = String(format: "%02d giờ %02d phút %02d giây", hours, minutes, secs)
+        } else {
+            formatted = String(format: "%02d phút %02d giây", minutes, secs)
+        }
+        if abs(secondsRemaining - clamped) >= 1.0 || secondsRemaining == 0 {
+            secondsRemaining = clamped
+        }
+        if remainingCountdownText != formatted {
+            remainingCountdownText = formatted
+        }
+    }
+}
+
+struct HomeLicenseCountdownBadge: View {
+    let isPermanent: Bool
+    @ObservedObject private var countdown = KeyCountdownStore.shared
+
+    var body: some View {
+        Text(isPermanent ? "VĨNH VIỄN" : (countdown.remainingCountdownText.isEmpty ? "ĐANG KIỂM TRA" : countdown.remainingCountdownText))
+            .font(.system(size: 9, weight: .bold, design: .monospaced))
+            .tracking(0.6)
+            .compatMonospacedDigit()
+            .compatForegroundStyle(isPermanent ? AppTheme.accentSoft : (countdown.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .compatBackground(DevUIStyle.recessedSlot.opacity(0.85), in: Capsule())
+            .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
+    }
+}
+
+struct SettingsLicenseCountdownRow: View {
+    let isPermanent: Bool
+    @ObservedObject private var countdown = KeyCountdownStore.shared
+
+    var body: some View {
+        let statusTint = isPermanent ? AppTheme.accent : (countdown.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success)
+        HStack {
+            Image(systemName: CompatSymbol.resolve("clock.badge.checkmark.fill"))
+                .font(.system(size: 15, weight: .semibold))
+                .compatForegroundStyle(statusTint)
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Thời hạn sử dụng")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .compatForegroundStyle(Color.white)
+                Text(countdown.remainingCountdownText.isEmpty ? (isPermanent ? "Vĩnh Viễn (Trọn đời)" : "Đang kiểm tra...") : countdown.remainingCountdownText)
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .compatMonospacedDigit()
+                    .compatForegroundStyle(statusTint)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 final class KeyAuthManager: ObservableObject {
     static let shared = KeyAuthManager()
 
@@ -19,9 +114,10 @@ final class KeyAuthManager: ObservableObject {
     @Published var currentKey: String = ""
     @Published var expiryDateText: String = ""
     @Published var exactExpiryDateText: String = ""
-    @Published var remainingCountdownText: String = ""
-    @Published var secondsRemaining: TimeInterval = 0
     @Published var isPermanent: Bool = false
+
+    var remainingCountdownText: String { KeyCountdownStore.shared.remainingCountdownText }
+    var secondsRemaining: TimeInterval { KeyCountdownStore.shared.secondsRemaining }
     @Published var role: String = "VIP"
     @Published var deviceSlotsText: String = "1/1 máy"
     @Published var isVerifying: Bool = false
@@ -47,6 +143,7 @@ final class KeyAuthManager: ObservableObject {
     private var countdownTimer: Timer? = nil
     private var heartbeatTimer: Timer? = nil
     private var checkingTimer: Timer? = nil
+    private var lastTicketCheckUptime: TimeInterval = 0
     private var bootstrapGeneration: UInt64 = 0
     private var activationGeneration: UInt64 = 0
     private var isBootstrapping: Bool = false
@@ -256,19 +353,18 @@ final class KeyAuthManager: ObservableObject {
                         if summary.isPermanent {
                             self.expiryDateText = "Vĩnh Viễn"
                             self.exactExpiryDateText = "Vĩnh Viễn (Trọn Đời)"
-                            self.remainingCountdownText = "Vĩnh Viễn (Trọn Đời)"
                             self.expirationDate = nil
-                            self.secondsRemaining = 999_999_999
+                            KeyCountdownStore.shared.updatePermanent()
                         } else {
                             let expDate = Date(timeIntervalSince1970: TimeInterval(summary.expiryTS))
                             self.expirationDate = expDate
-                            self.secondsRemaining = max(0, TimeInterval(summary.remainingSeconds))
                             self.expiryDateText = summary.expiryText
                             let fmt = DateFormatter()
                             fmt.dateFormat = "dd/MM/yyyy 'lúc' HH:mm:ss"
                             self.exactExpiryDateText = fmt.string(from: expDate)
-                            self.updateCountdownText()
+                            KeyCountdownStore.shared.updateTimed(seconds: TimeInterval(summary.remainingSeconds))
                         }
+                        self.lastTicketCheckUptime = ProcessInfo.processInfo.systemUptime
                         self.gatePhase = .unlocked(ticket)
                         self.startTimers()
 
@@ -364,31 +460,40 @@ final class KeyAuthManager: ObservableObject {
             self.isVerifying = false
             self.currentKey = ""
             self.expirationDate = nil
-            self.remainingCountdownText = ""
+            KeyCountdownStore.shared.clear()
             self.errorMessage = nil
             self.gatePhase = .requiresKey
         }
     }
 
-    func checkExpirationNow() {
+    func checkExpirationNow(forceTicketCheck: Bool = true) {
         guard case .unlocked(let ticket) = gatePhase else { return }
-        if !SecCoreBridge.shared.isActiveTicketValid(ticket) {
-            SecCoreBridge.shared.wipeSession()
-            stopTimers()
-            self.errorMessage = "Phiên hoặc Key bản quyền đã hết hạn. Vui lòng xác thực lại."
-            self.gatePhase = .requiresKey
+        let uptime = ProcessInfo.processInfo.systemUptime
+        if forceTicketCheck || (uptime - lastTicketCheckUptime) >= 10.0 {
+            lastTicketCheckUptime = uptime
+            if !SecCoreBridge.shared.isActiveTicketValid(ticket) {
+                SecCoreBridge.shared.wipeSession()
+                stopTimers()
+                KeyCountdownStore.shared.clear()
+                self.errorMessage = "Phiên hoặc Key bản quyền đã hết hạn. Vui lòng xác thực lại."
+                self.gatePhase = .requiresKey
+                return
+            }
+        }
+        guard !isPermanent else {
+            KeyCountdownStore.shared.updatePermanent()
             return
         }
-        guard !isPermanent, let exp = expirationDate else { return }
+        guard let exp = expirationDate else { return }
         let now = Date()
         if now >= exp {
             SecCoreBridge.shared.wipeSession()
             stopTimers()
+            KeyCountdownStore.shared.clear()
             self.errorMessage = "Key của bạn đã hết hạn sử dụng!"
             self.gatePhase = .requiresKey
         } else {
-            self.secondsRemaining = exp.timeIntervalSince(now)
-            updateCountdownText()
+            KeyCountdownStore.shared.updateTimed(seconds: exp.timeIntervalSince(now))
         }
     }
 
@@ -405,12 +510,18 @@ final class KeyAuthManager: ObservableObject {
 
     private func startTimers() {
         stopTimers()
-        countdownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            self?.checkExpirationNow()
+        let countdownInterval: TimeInterval = isPermanent ? 15.0 : 1.0
+        let cTimer = Timer(timeInterval: countdownInterval, repeats: true) { [weak self] _ in
+            self?.checkExpirationNow(forceTicketCheck: false)
         }
-        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 90.0, repeats: true) { [weak self] _ in
+        RunLoop.main.add(cTimer, forMode: .common)
+        countdownTimer = cTimer
+
+        let hbTimer = Timer(timeInterval: 90.0, repeats: true) { [weak self] _ in
             self?.performHeartbeat()
         }
+        RunLoop.main.add(hbTimer, forMode: .common)
+        heartbeatTimer = hbTimer
     }
 
     private func stopTimers() {
@@ -418,25 +529,6 @@ final class KeyAuthManager: ObservableObject {
         countdownTimer = nil
         heartbeatTimer?.invalidate()
         heartbeatTimer = nil
-    }
-
-    private func updateCountdownText() {
-        guard !isPermanent else {
-            remainingCountdownText = "Vĩnh Viễn (Trọn Đời)"
-            return
-        }
-        let total = Int(max(0, secondsRemaining))
-        let days = total / 86400
-        let hours = (total % 86400) / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        if days > 0 {
-            remainingCountdownText = String(format: "%d ngày %02d:%02d:%02d", days, hours, minutes, secs)
-        } else if hours > 0 {
-            remainingCountdownText = String(format: "%02d giờ %02d phút %02d giây", hours, minutes, secs)
-        } else {
-            remainingCountdownText = String(format: "%02d phút %02d giây", minutes, secs)
-        }
     }
 }
 
@@ -793,7 +885,7 @@ struct KeyLicenseDetailView: View {
                     CompatLabeledContent("Gói", value: keyAuth.role.uppercased())
                     CompatLabeledContent("Thiết bị", value: keyAuth.deviceSlotsText)
                     CompatLabeledContent("Thời hạn", value: keyAuth.exactExpiryDateText)
-                    CompatLabeledContent("Còn lại", value: keyAuth.remainingCountdownText)
+                    KeyDetailCountdownRow()
                 }
                 Section(header: Text("Định danh phần cứng")) {
                     Text(keyAuth.deviceHWID)
@@ -818,5 +910,13 @@ struct KeyLicenseDetailView: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+private struct KeyDetailCountdownRow: View {
+    @ObservedObject private var countdown = KeyCountdownStore.shared
+
+    var body: some View {
+        CompatLabeledContent("Còn lại", value: countdown.remainingCountdownText)
     }
 }

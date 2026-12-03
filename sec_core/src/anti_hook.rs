@@ -15,11 +15,14 @@ pub fn scan_injected_dylibs() -> bool {
                 continue;
             }
             if let Ok(raw) = CStr::from_ptr(ptr).to_str() {
-                let lower = raw.to_ascii_lowercase();
-                // Skip Apple system frameworks/libraries inside the dyld shared cache
-                if lower.starts_with(obfstr!("/system/")) || lower.starts_with(obfstr!("/usr/lib/")) {
+                let raw_bytes = raw.as_bytes();
+                // Skip Apple system frameworks/libraries before allocating lowercase Strings
+                if (raw_bytes.len() >= 8 && raw_bytes[..8].eq_ignore_ascii_case(b"/system/"))
+                    || (raw_bytes.len() >= 9 && raw_bytes[..9].eq_ignore_ascii_case(b"/usr/lib/"))
+                {
                     continue;
                 }
+                let lower = raw.to_ascii_lowercase();
                 let filename = lower.rsplit('/').next().unwrap_or(lower.as_str());
                 if lower.contains(obfstr!("frida"))
                     || lower.contains(obfstr!("substrate"))

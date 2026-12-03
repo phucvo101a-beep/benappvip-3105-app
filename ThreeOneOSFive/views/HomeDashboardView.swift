@@ -129,14 +129,7 @@ struct HomeDashboardView: View {
 
                 Spacer(minLength: 4)
 
-                Text(keyAuth.isPermanent ? "VĨNH VIỄN" : (keyAuth.remainingCountdownText.isEmpty ? "ĐANG KIỂM TRA" : keyAuth.remainingCountdownText))
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .tracking(0.6)
-                    .compatForegroundStyle(keyAuth.isPermanent ? AppTheme.accentSoft : (keyAuth.secondsRemaining < 3600 ? AppTheme.danger : AppTheme.success))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .compatBackground(DevUIStyle.recessedSlot.opacity(0.85), in: Capsule())
-                    .compatOverlay { Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75) }
+                HomeLicenseCountdownBadge(isPermanent: keyAuth.isPermanent)
 
                 HStack(spacing: 3) {
                     Text("Xem")
@@ -148,19 +141,21 @@ struct HomeDashboardView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .compatBackground(
-                LinearGradient(
-                    colors: [
-                        Color(red: 20.0 / 255.0, green: 22.0 / 255.0, blue: 29.0 / 255.0),
-                        Color(red: 12.0 / 255.0, green: 13.0 / 255.0, blue: 17.0 / 255.0)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
+            .compatBackground {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 20.0 / 255.0, green: 22.0 / 255.0, blue: 29.0 / 255.0),
+                                Color(red: 12.0 / 255.0, green: 13.0 / 255.0, blue: 17.0 / 255.0)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
+            }
             .compatOverlay { SpecularRimBorder(cornerRadius: 16) }
-            .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 16))
     }
@@ -182,7 +177,7 @@ struct HomeDashboardView: View {
                             .tracking(1.6)
                             .compatForegroundStyle(AppTheme.accentSoft)
                         Spacer()
-                        AppStatusPill(title: "SẴN SÀNG", tint: AppTheme.success, usePulseLED: true)
+                        AppStatusPill(title: "SẴN SÀNG", tint: AppTheme.success, usePulseLED: true, isPulseAnimated: isActive)
                     }
 
                     Text("Kiểm soát thiết bị & dữ liệu")
@@ -231,8 +226,12 @@ struct HomeDashboardView: View {
             }
             .frame(minHeight: 118)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .compatBackground {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(DevUIStyle.cardBase)
+                    .shadow(color: .black.opacity(0.32), radius: 14, y: 6)
+            }
             .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
-            .shadow(color: .black.opacity(0.32), radius: 14, y: 6)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 20))
         .accessibilityLabel("Thông tin thiết bị và phiên bản")
@@ -340,12 +339,12 @@ struct HomeDashboardView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
-            .compatBackground(
-                DevUIStyle.cardBase,
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-            )
+            .compatBackground {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(DevUIStyle.cardBase)
+                    .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+            }
             .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
-            .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
         }
         .buttonStyle(TactileButtonStyle(cornerRadius: 20))
     }
@@ -413,9 +412,12 @@ private struct HomeToolCard: View {
                 .offset(x: 10, y: 12)
                 .allowsHitTesting(false)
         }
-        .background(DevUIStyle.cardBase)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .compatBackground {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(DevUIStyle.cardBase)
+                .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
+        }
         .compatOverlay { SpecularRimBorder(cornerRadius: 20) }
-        .shadow(color: .black.opacity(0.24), radius: 10, y: 4)
     }
 }
