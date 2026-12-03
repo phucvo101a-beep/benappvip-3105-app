@@ -2216,10 +2216,10 @@ struct ProxyModPreset: Identifiable {
             detailDescription: "Tối ưu hóa độ nhạy và hỗ trợ ghim tâm chuẩn xác vùng đầu (Aim Head) trong Free Fire."
         ),
         ProxyModPreset(
-            id: UUID(uuidString: "10D5115C-78F7-4097-B72B-7543C224EB2E") ?? UUID(),
+            id: UUID(uuidString: "96A023B2-24D8-4933-B143-87BBC0E3B42C") ?? UUID(),
             category: .aim,
             name: "CÂN CHECK R8",
-            fileName: "Can_Check_R8_PhucVN_FFVN (1).3105",
+            fileName: "Can_Check_R8_PhucVN_FFVN.3105",
             iconName: "scope",
             subtitle: "Hỗ trợ kéo tâm Cân Check R8 • Free Fire",
             detailDescription: "Tối ưu hóa độ nhạy và hỗ trợ ghim tâm cân đối chuẩn R8 khi giao tranh trong Free Fire."

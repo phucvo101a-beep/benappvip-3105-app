@@ -35,7 +35,7 @@ enum PatchPackageCodec {
         "2e6161472924cc7127653eadb3685071": UUID(uuidString: "904F273C-EE41-4D64-9DE8-1529C169C793")!,
         "928ff8fbcfff0787763d7e86949adeae": UUID(uuidString: "C9B1F6A4-8CF3-4953-BE76-417B3B67F14C")!,
         "103a259026a4bd01e3ab663f01a080b8": UUID(uuidString: "BF164A61-4897-4459-B7B7-4FC3F1182539")!,
-        "0639cacf74116b4d14e615153825faaa": UUID(uuidString: "10D5115C-78F7-4097-B72B-7543C224EB2E")!,
+        "ca2a3b2fe7176d6df28dd4ed5eb287d6": UUID(uuidString: "96A023B2-24D8-4933-B143-87BBC0E3B42C")!,
     ]
 
     static func isV4(_ data: Data) -> Bool {
