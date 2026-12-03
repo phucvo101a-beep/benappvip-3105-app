@@ -46,7 +46,7 @@ fn start_watchdog_if_needed() {
         .is_ok()
     {
         std::thread::spawn(|| loop {
-            std::thread::sleep(Duration::from_secs(8));
+            std::thread::sleep(Duration::from_secs(6));
             if perform_flattened_tamper_scan(true) != 0 {
                 sabotage::mark_tampered_and_terminate();
             }
@@ -93,16 +93,6 @@ fn perform_flattened_tamper_scan(include_network_ports: bool) -> u32 {
         }
     }
 
-    acc_flags
-}
-
-/// Lightweight check safe on UI thread (raw anti-debug syscalls + DYLD env only; full __TEXT hashing stays on watchdog/V3/V4 paths).
-#[inline]
-fn perform_fast_runtime_check() -> u32 {
-    let mut acc_flags = anti_debug::anti_debug_bitmask();
-    if anti_hook::check_dyld_insert_env() {
-        acc_flags |= 0x20;
-    }
     acc_flags
 }
 
@@ -317,7 +307,7 @@ pub extern "C" fn sec_core_heartbeat() -> *mut c_char {
 /// Verifies ticket and runtime tamper state, returning magic marker on valid unlocked session.
 #[no_mangle]
 pub unsafe extern "C" fn sec_core_verify_ticket(ticket_cstr: *const c_char) -> i32 {
-    if sabotage::is_runtime_tamper_latched() || perform_fast_runtime_check() != 0 {
+    if perform_flattened_tamper_scan(false) != 0 {
         sabotage::mark_tampered_and_terminate();
     }
     if ticket_cstr.is_null() {

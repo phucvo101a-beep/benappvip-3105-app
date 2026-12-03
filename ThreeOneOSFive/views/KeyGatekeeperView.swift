@@ -469,15 +469,25 @@ final class KeyAuthManager: ObservableObject {
     func checkExpirationNow(forceTicketCheck: Bool = true) {
         guard case .unlocked(let ticket) = gatePhase else { return }
         let uptime = ProcessInfo.processInfo.systemUptime
-        if forceTicketCheck || (uptime - lastTicketCheckUptime) >= 10.0 {
+        if forceTicketCheck {
             lastTicketCheckUptime = uptime
             if !SecCoreBridge.shared.isActiveTicketValid(ticket) {
-                SecCoreBridge.shared.wipeSession()
-                stopTimers()
-                KeyCountdownStore.shared.clear()
-                self.errorMessage = "Phiên hoặc Key bản quyền đã hết hạn. Vui lòng xác thực lại."
-                self.gatePhase = .requiresKey
+                invalidateExpiredOrTamperedSession(message: "Phiên hoặc Key bản quyền đã hết hạn. Vui lòng xác thực lại.")
                 return
+            }
+        } else if (uptime - lastTicketCheckUptime) >= 10.0 {
+            lastTicketCheckUptime = uptime
+            let capturedTicket = ticket
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let valid = SecCoreBridge.shared.isActiveTicketValid(capturedTicket)
+                if !valid {
+                    DispatchQueue.main.async {
+                        guard let self,
+                              case .unlocked(let liveTicket) = self.gatePhase,
+                              liveTicket.rawTicket == capturedTicket.rawTicket else { return }
+                        self.invalidateExpiredOrTamperedSession(message: "Phiên hoặc Key bản quyền đã hết hạn. Vui lòng xác thực lại.")
+                    }
+                }
             }
         }
         guard !isPermanent else {
@@ -487,14 +497,18 @@ final class KeyAuthManager: ObservableObject {
         guard let exp = expirationDate else { return }
         let now = Date()
         if now >= exp {
-            SecCoreBridge.shared.wipeSession()
-            stopTimers()
-            KeyCountdownStore.shared.clear()
-            self.errorMessage = "Key của bạn đã hết hạn sử dụng!"
-            self.gatePhase = .requiresKey
+            invalidateExpiredOrTamperedSession(message: "Key của bạn đã hết hạn sử dụng!")
         } else {
             KeyCountdownStore.shared.updateTimed(seconds: exp.timeIntervalSince(now))
         }
+    }
+
+    private func invalidateExpiredOrTamperedSession(message: String) {
+        SecCoreBridge.shared.wipeSession()
+        stopTimers()
+        KeyCountdownStore.shared.clear()
+        self.errorMessage = message
+        self.gatePhase = .requiresKey
     }
 
     private func lockOut(to phase: SecurityGatePhase) {
