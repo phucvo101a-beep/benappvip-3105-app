@@ -3006,33 +3006,50 @@ struct ProxyModPresetDetailView: View {
             }
 
             Section(
-                footer: Text("Khi áp dụng, hệ thống sẽ tự động sao lưu dữ liệu gốc của game. Bạn có thể nhấn 'Khôi phục file gốc' bất cứ lúc nào để đưa game về trạng thái nguyên bản.")
+                footer: Text("Bật công tắc để áp dụng (hệ thống tự động sao lưu dữ liệu gốc). Tắt công tắc bất cứ lúc nào để khôi phục game về trạng thái nguyên bản.")
                     .font(.caption2)
                     .compatForegroundStyle(AppTheme.subduedText)
             ) {
-                Button {
-                    showApplyConfirm = true
-                } label: {
-                    HStack {
-                        Label(isMaintenance ? "Đang bảo trì (tạm khóa)" : "Áp dụng", systemImage: isMaintenance ? "wrench.and.screwdriver.fill" : "checkmark.shield.fill")
-                            .font(.body.weight(.semibold))
-                        Spacer()
+                let toggleBinding = Binding<Bool>(
+                    get: { isApplied },
+                    set: { newValue in
+                        guard !isWorking else { return }
+                        if newValue {
+                            if !isApplied && !isMaintenance {
+                                DevHaptics.light()
+                                applyMod()
+                            }
+                        } else {
+                            if isApplied {
+                                DevHaptics.light()
+                                restoreMod()
+                            }
+                        }
+                    }
+                )
+
+                Toggle(isOn: toggleBinding) {
+                    HStack(spacing: 10) {
+                        Image(systemName: isMaintenance ? "wrench.and.screwdriver.fill" : (isApplied ? "checkmark.shield.fill" : "power.circle.fill"))
+                            .font(.system(size: 18, weight: .semibold))
+                            .compatForegroundStyle(isMaintenance ? Color.orange : (isApplied ? AppTheme.success : AppTheme.accent))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(isMaintenance ? "Đang bảo trì (tạm khóa)" : (isApplied ? "Đang bật • Đã áp dụng" : "Áp dụng \(mod.name)"))
+                                .font(.body.weight(.semibold))
+                                .compatForegroundStyle(isMaintenance ? Color.orange : Color.white)
+                            Text(isWorking ? "Đang xử lý..." : (isApplied ? "Tắt công tắc để khôi phục file gốc" : "Bật công tắc để áp dụng vào Free Fire"))
+                                .font(.caption)
+                                .compatForegroundStyle(AppTheme.subduedText)
+                        }
                         if isWorking {
+                            Spacer(minLength: 6)
                             ProgressView()
                                 .compatProgressTint(AppTheme.accent)
                         }
                     }
-                    .compatForegroundStyle((isApplied || isMaintenance) ? Color.gray : AppTheme.accent)
                 }
-                .disabled(isWorking || isApplied || isMaintenance)
-
-                CompatRoleButton(role: .destructive) {
-                    showRestoreConfirm = true
-                } label: {
-                    Label("Khôi phục file gốc", systemImage: "arrow.uturn.backward.circle.fill")
-                        .font(.body.weight(.semibold))
-                }
-                .disabled(isWorking || !isApplied)
+                .tint(AppTheme.success)
+                .disabled(isWorking || (isMaintenance && !isApplied))
             }
 
             if let preview = mod.outfitPreview {
