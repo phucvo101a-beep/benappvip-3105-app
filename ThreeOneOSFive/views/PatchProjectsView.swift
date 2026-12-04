@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -23,6 +24,7 @@ struct PatchProjectsView: View {
     @State private var showCleaner = false
     @StateObject private var proxyManager = ProxyManager.shared
     @ObservedObject private var keyAuth = KeyAuthManager.shared
+    @ObservedObject private var modSync = RemoteModSyncService.shared
     @State private var selectedModCategory: ProxyModCategory = .aim
     @Namespace private var modCategoryNamespace
     @State private var showProxyManager = false
@@ -38,7 +40,8 @@ struct PatchProjectsView: View {
     let onOpenLogs: () -> Void
 
     private var allProjectItems: [PatchLibraryItem] {
-        let presetIDs = Set(ProxyModPreset.presets.map { $0.id })
+        let active = modSync.isRemoteConfigured ? modSync.remotePresets : ProxyModPreset.presets
+        let presetIDs = Set(active.map { $0.id })
         return store.items.filter { !presetIDs.contains($0.id) }
     }
 
@@ -97,7 +100,8 @@ struct PatchProjectsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        let categoryPresets = ProxyModPreset.presets(for: selectedModCategory)
+                        let activePresets = modSync.isRemoteConfigured ? modSync.remotePresets : ProxyModPreset.presets
+                        let categoryPresets = activePresets.filter { $0.category == selectedModCategory }
                         let hasMaintenance = categoryPresets.contains {
                             keyAuth.presetStatus(for: $0.fileName)?.isMaintenance == true
                         }
@@ -105,6 +109,24 @@ struct PatchProjectsView: View {
                         HStack(spacing: 8) {
                             StudioEyebrow(text: "PROXY • \(selectedModCategory.title)")
                             Spacer(minLength: 4)
+                            Button {
+                                modSync.sync(force: true)
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: modSync.isSyncing ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.clockwise")
+                                        .font(.system(size: 10, weight: .bold))
+                                    Text(modSync.isSyncing ? "Đang đồng bộ..." : "Cập nhật")
+                                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                                }
+                                .compatForegroundStyle(AppTheme.accentSoft)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .compatMaterialBackground(.ultraThin, in: Capsule())
+                                .compatOverlay { Capsule().strokeBorder(AppTheme.accentSoft.opacity(0.28), lineWidth: 0.75) }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(modSync.isSyncing)
+
                             HStack(spacing: 6) {
                                 PulseLED(color: hasMaintenance ? Color.orange : AppTheme.success, size: 6, isAnimated: isActive && !hasMaintenance)
                                 Text(hasMaintenance ? "Có gói bảo trì" : "Tất cả ổn định")
@@ -276,9 +298,11 @@ struct PatchProjectsView: View {
                 )
             }
             .onAppear {
+                modSync.sync()
                 reloadWallpaperPackages()
                 consumeExternalImport()
-                let presetIDs = ProxyModPreset.presets.map { $0.id }
+                let active = modSync.isRemoteConfigured ? modSync.remotePresets : ProxyModPreset.presets
+                let presetIDs = active.map { $0.id }
                 DispatchQueue.global(qos: .userInitiated).async {
                     DevicePatchService.preloadReceipts(for: presetIDs)
                     DispatchQueue.main.async {
@@ -2577,6 +2601,12 @@ struct ProxyModPreset: Identifiable {
     ]
 
     func loadData() -> Data? {
+        // 0. Check downloaded remote mods cache first (auto-synced from Server Key)
+        if let remoteURL = RemoteModSyncService.remoteModsDirectory()?.appendingPathComponent(fileName),
+           let remoteData = try? Data(contentsOf: remoteURL) {
+            return remoteData
+        }
+
         let baseName = (fileName as NSString).deletingPathExtension
         let ext = (fileName as NSString).pathExtension
 
@@ -2627,6 +2657,204 @@ struct ProxyModPreset: Identifiable {
         }
 
         return nil
+    }
+}
+
+@MainActor
+final class RemoteModSyncService: ObservableObject {
+    static let shared = RemoteModSyncService()
+
+    @Published private(set) var isRemoteConfigured = false
+    @Published private(set) var remotePresets: [ProxyModPreset] = []
+    @Published private(set) var isSyncing = false
+
+    private let syncQueue = DispatchQueue(label: "com.benappvip.remote-mod-sync", qos: .userInitiated)
+    private var lastSyncAttempt: Date?
+
+    private init() {
+        loadCachedCatalog()
+    }
+
+    nonisolated static func remoteModsDirectory() -> URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let dir = base.appendingPathComponent("RemoteMods", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
+    private nonisolated static func catalogCacheURL() -> URL? {
+        remoteModsDirectory()?.appendingPathComponent("catalog.json")
+    }
+
+    private func loadCachedCatalog() {
+        guard let url = Self.catalogCacheURL(),
+              let data = try? Data(contentsOf: url),
+              let parsed = Self.parseCatalogData(data),
+              parsed.configured else {
+            return
+        }
+        self.remotePresets = parsed.presets
+        self.isRemoteConfigured = true
+    }
+
+    func sync(force: Bool = false) {
+        if isSyncing { return }
+        if !force, let last = lastSyncAttempt, Date().timeIntervalSince(last) < 15 {
+            return
+        }
+        lastSyncAttempt = Date()
+        isSyncing = true
+
+        let host = GeneratedSecurityConfig.apiHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty,
+              let catalogURL = URL(string: "https://\(host)/api_v2.php?action=mods_catalog") else {
+            isSyncing = false
+            return
+        }
+
+        syncQueue.async { [weak self] in
+            defer {
+                DispatchQueue.main.async {
+                    self?.isSyncing = false
+                }
+            }
+            var req = URLRequest(url: catalogURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+            req.httpMethod = "GET"
+            guard let (data, resp) = Self.performSyncRequest(req),
+                  let http = resp as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let parsed = Self.parseCatalogData(data) else {
+                return
+            }
+
+            if parsed.configured {
+                if let cacheURL = Self.catalogCacheURL() {
+                    try? data.write(to: cacheURL, options: .atomic)
+                }
+                Self.cleanupRemovedFiles(keeping: Set(parsed.presets.map { $0.fileName }))
+                for item in parsed.rawItems {
+                    if item.hasFile, !item.id.isEmpty, !item.fileName.isEmpty {
+                        Self.ensureFileDownloaded(
+                            host: host,
+                            modID: item.id,
+                            fileName: item.fileName,
+                            expectedSHA256: item.sha256
+                        )
+                    }
+                }
+                DispatchQueue.main.async {
+                    self?.remotePresets = parsed.presets
+                    self?.isRemoteConfigured = true
+                }
+            }
+        }
+    }
+
+    private nonisolated static func performSyncRequest(_ request: URLRequest) -> (Data, URLResponse)? {
+        let sem = DispatchSemaphore(value: 0)
+        var outData: Data?
+        var outResp: URLResponse?
+        let task = URLSession.shared.dataTask(with: request) { data, resp, _ in
+            outData = data
+            outResp = resp
+            sem.signal()
+        }
+        task.resume()
+        _ = sem.wait(timeout: .now() + 20)
+        if let d = outData, let r = outResp {
+            return (d, r)
+        }
+        return nil
+    }
+
+    private nonisolated static func ensureFileDownloaded(host: String, modID: String, fileName: String, expectedSHA256: String) {
+        guard let dir = remoteModsDirectory() else { return }
+        let destURL = dir.appendingPathComponent(fileName)
+        if let existing = try? Data(contentsOf: destURL) {
+            if expectedSHA256.isEmpty {
+                return
+            }
+            let currentHash = SHA256.hash(data: existing).map { String(format: "%02x", $0) }.joined()
+            if currentHash.caseInsensitiveCompare(expectedSHA256) == .orderedSame {
+                return
+            }
+        }
+        let encodedID = modID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? modID
+        guard let dlURL = URL(string: "https://\(host)/api_v2.php?action=mod_download&id=\(encodedID)") else {
+            return
+        }
+        var req = URLRequest(url: dlURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        req.httpMethod = "GET"
+        guard let (fileData, resp) = performSyncRequest(req),
+              let http = resp as? HTTPURLResponse,
+              (200...299).contains(http.statusCode),
+              !fileData.isEmpty else {
+            return
+        }
+        if !expectedSHA256.isEmpty {
+            let dlHash = SHA256.hash(data: fileData).map { String(format: "%02x", $0) }.joined()
+            if dlHash.caseInsensitiveCompare(expectedSHA256) != .orderedSame {
+                return
+            }
+        }
+        try? fileData.write(to: destURL, options: .atomic)
+    }
+
+    private nonisolated static func cleanupRemovedFiles(keeping validFileNames: Set<String>) {
+        guard let dir = remoteModsDirectory(),
+              let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
+            return
+        }
+        for url in items where url.pathExtension.lowercased() == "3105" {
+            if !validFileNames.contains(url.lastPathComponent) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    private nonisolated static func parseCatalogData(_ data: Data) -> (configured: Bool, presets: [ProxyModPreset], rawItems: [(id: String, fileName: String, sha256: String, hasFile: Bool)])? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              (json["ok"] as? Bool) == true else {
+            return nil
+        }
+        let configured = (json["configured"] as? Bool) ?? false
+        let rawMods = (json["mods"] as? [[String: Any]]) ?? []
+        let bundledByFile = Dictionary(uniqueKeysWithValues: ProxyModPreset.presets.map { ($0.fileName.lowercased(), $0) })
+
+        var presets: [ProxyModPreset] = []
+        var rawItems: [(id: String, fileName: String, sha256: String, hasFile: Bool)] = []
+        for item in rawMods {
+            let idStr = (item["id"] as? String) ?? ""
+            let catStr = ((item["category"] as? String) ?? "aim").lowercased()
+            let cat: ProxyModCategory = catStr == "chams" ? .chams : (catStr == "modskin" ? .modskin : .aim)
+            let name = (item["name"] as? String) ?? ""
+            let fileName = (item["file_name"] as? String) ?? ""
+            let iconName = (item["icon_name"] as? String) ?? (cat == .chams ? "eye.fill" : (cat == .modskin ? "sparkles" : "scope"))
+            let subtitle = (item["subtitle"] as? String) ?? ""
+            let detail = (item["detail_description"] as? String) ?? subtitle
+            let sha256 = (item["sha256"] as? String) ?? ""
+            let hasFile = (item["has_file"] as? Bool) ?? false
+            if fileName.isEmpty { continue }
+
+            let bundledMatch = bundledByFile[fileName.lowercased()]
+            let uuid = UUID(uuidString: idStr) ?? bundledMatch?.id ?? UUID()
+            presets.append(ProxyModPreset(
+                id: uuid,
+                category: cat,
+                name: name.isEmpty ? fileName : name,
+                fileName: fileName,
+                iconName: iconName.isEmpty ? "scope" : iconName,
+                subtitle: subtitle,
+                detailDescription: detail,
+                outfitPreview: bundledMatch?.outfitPreview
+            ))
+            rawItems.append((id: idStr, fileName: fileName, sha256: sha256, hasFile: hasFile))
+        }
+        return (configured, presets, rawItems)
     }
 }
 

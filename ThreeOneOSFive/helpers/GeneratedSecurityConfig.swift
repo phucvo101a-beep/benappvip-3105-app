@@ -29,6 +29,9 @@ enum GeneratedSecurityConfig {
     static let symFreeString = "sec_core_free_string"
     static let symFreeBytes = "sec_core_free_bytes"
 
+    // XOR-obfuscated API host ("zypherle.shop" fallback for local/non-CI builds)
+    static var apiHost: String { _d([0xD3, 0xD0, 0xD9, 0xC1, 0xCC, 0xDB, 0xC5, 0xCC, 0x87, 0xDA, 0xC1, 0xC6, 0xD9], mask: 0xA9) }
+
     static func serverEd25519PublicKeyData() -> Data {
         var out = Data(count: 32)
         for i in 0..<32 {

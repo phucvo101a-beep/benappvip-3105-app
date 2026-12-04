@@ -92,9 +92,14 @@ define('RATE_LIMITS_FILE', DATA_DIR . '/rate_limits.json');
 define('LOGIN_LIMITS_FILE', DATA_DIR . '/login_limits.json');
 define('BANNED_DEVICES_FILE', DATA_DIR . '/banned_devices.json');
 define('MASTER_SESSION_FILE', DATA_DIR . '/master_session.json');
+define('MODS_CATALOG_FILE', DATA_DIR . '/mods_catalog.json');
+define('MOD_FILES_DIR', DATA_DIR . '/mod_files');
 
 if (!file_exists(DATA_DIR)) {
     @mkdir(DATA_DIR, 0750, true);
+}
+if (!file_exists(MOD_FILES_DIR)) {
+    @mkdir(MOD_FILES_DIR, 0750, true);
 }
 
 /**
@@ -152,6 +157,47 @@ function writeJsonFile($path, $data) {
         $dirty = true;
         return true;
     });
+}
+
+function getModsCatalog(): array {
+    $default = ['configured' => false, 'updated_at' => 0, 'mods' => []];
+    $data = readJsonFile(MODS_CATALOG_FILE, $default);
+    if (!is_array($data)) {
+        return $default;
+    }
+    return [
+        'configured' => !empty($data['configured']),
+        'updated_at' => intval($data['updated_at'] ?? 0),
+        'mods' => is_array($data['mods'] ?? null) ? array_values($data['mods']) : [],
+    ];
+}
+
+function saveModsCatalog(array $catalog): bool {
+    $catalog['updated_at'] = time();
+    if (!isset($catalog['mods']) || !is_array($catalog['mods'])) {
+        $catalog['mods'] = [];
+    }
+    $catalog['mods'] = array_values($catalog['mods']);
+    return (bool)writeJsonFile(MODS_CATALOG_FILE, $catalog);
+}
+
+function safeModFileName(string $name): string {
+    $base = basename(str_replace(["\0", '\\', '/'], '', trim($name)));
+    $base = preg_replace('/[^A-Za-z0-9._()\-\s]/', '_', $base);
+    if ($base === '' || $base === '.' || $base === '..') {
+        $base = 'mod_' . bin2hex(random_bytes(4)) . '.3105';
+    }
+    if (strtolower(substr($base, -5)) !== '.3105') {
+        $base .= '.3105';
+    }
+    return $base;
+}
+
+function generateUuidV4(): string {
+    $data = random_bytes(16);
+    $data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
+    $data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
+    return strtoupper(vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4)));
 }
 
 function getSettings(): array {

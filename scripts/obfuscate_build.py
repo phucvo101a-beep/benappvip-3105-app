@@ -354,6 +354,12 @@ pub static mut SEC_SELF_SEAL: [u8; 80] = {_fmt_rust_arr(bytes(seal_arr))};
         arr = ", ".join(f"0x{(b ^ m_byte):02X}" for b in val)
         return f'    static var {prop_name}: String {{ _d([{arr}], mask: 0x{m_byte:02X}) }}'
 
+    def _str_prop(prop_name: str, raw_text: str) -> str:
+        val = raw_text.encode("utf-8")
+        m_byte = secrets.randbelow(254) + 1
+        arr = ", ".join(f"0x{(b ^ m_byte):02X}" for b in val)
+        return f'    static var {prop_name}: String {{ _d([{arr}], mask: 0x{m_byte:02X}) }}'
+
     swift_cfg = f"""import Darwin
 import Foundation
 
@@ -380,6 +386,7 @@ enum GeneratedSecurityConfig {{
 {_sym_prop('symTamperDetected', 'sec_core_tamper_detected')}
 {_sym_prop('symFreeString', 'sec_core_free_string')}
 {_sym_prop('symFreeBytes', 'sec_core_free_bytes')}
+{_str_prop('apiHost', api_host.strip())}
 
     static func serverEd25519PublicKeyData() -> Data {{
         var out = Data(count: 32)

@@ -632,6 +632,216 @@ if ($isLoggedIn && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action
         }
     }
 
+    // 13. Quản lý File Mod (.3105) đồng bộ trực tiếp lên App (AIM / CHAMS / MODSKIN)
+    elseif ($act === 'upload_mod_file') {
+        $category = strtolower(trim((string)($_POST['category'] ?? 'aim')));
+        if (!in_array($category, ['aim', 'chams', 'modskin'], true)) {
+            $category = 'aim';
+        }
+        $name = trim((string)($_POST['mod_name'] ?? ''));
+        $subtitle = trim((string)($_POST['subtitle'] ?? ''));
+        $detail = trim((string)($_POST['detail_description'] ?? ''));
+        $icon = trim((string)($_POST['icon_name'] ?? ''));
+        if ($icon === '') {
+            $icon = $category === 'chams' ? 'eye.fill' : ($category === 'modskin' ? 'sparkles' : 'scope');
+        }
+        if (empty($_FILES['mod_file']['name']) || ($_FILES['mod_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $error = 'Vui lòng chọn file .3105 hợp lệ để tải lên!';
+        } else {
+            $origName = (string)$_FILES['mod_file']['name'];
+            $safeName = safeModFileName($origName);
+            $tmpPath = (string)$_FILES['mod_file']['tmp_name'];
+            $destPath = MOD_FILES_DIR . '/' . $safeName;
+            if (!@move_uploaded_file($tmpPath, $destPath)) {
+                if (!@copy($tmpPath, $destPath)) {
+                    $error = 'Không thể lưu file lên thư mục data/mod_files. Kiểm tra quyền ghi thư mục.';
+                }
+            }
+            if ($error === '') {
+                @chmod($destPath, 0644);
+                $sha256 = hash_file('sha256', $destPath);
+                $size = intval(@filesize($destPath));
+                if ($name === '') {
+                    $name = strtoupper(pathinfo($safeName, PATHINFO_FILENAME));
+                }
+                if ($subtitle === '') {
+                    $subtitle = $name . ' • Free Fire';
+                }
+                if ($detail === '') {
+                    $detail = $subtitle;
+                }
+                $catalog = getModsCatalog();
+                $catalog['configured'] = true;
+                $updated = false;
+                foreach ($catalog['mods'] as &$m) {
+                    if (is_array($m) && strcasecmp((string)($m['file_name'] ?? ''), $safeName) === 0) {
+                        $m['category'] = $category;
+                        $m['name'] = $name;
+                        $m['subtitle'] = $subtitle;
+                        $m['detail_description'] = $detail;
+                        $m['icon_name'] = $icon;
+                        $m['sha256'] = $sha256;
+                        $m['size'] = $size;
+                        $m['updated_at'] = time();
+                        $updated = true;
+                        break;
+                    }
+                }
+                unset($m);
+                if (!$updated) {
+                    $catalog['mods'][] = [
+                        'id' => generateUuidV4(),
+                        'category' => $category,
+                        'name' => $name,
+                        'file_name' => $safeName,
+                        'icon_name' => $icon,
+                        'subtitle' => $subtitle,
+                        'detail_description' => $detail,
+                        'sha256' => $sha256,
+                        'size' => $size,
+                        'status' => 'stable',
+                        'message' => '',
+                        'updated_at' => time(),
+                    ];
+                }
+                saveModsCatalog($catalog);
+                addLog('MOD_UPLOAD', $actor, ($updated ? 'Cập nhật' : 'Thêm mới') . " file mod {$safeName} ({$category})");
+                $msg = ($updated ? 'Đã cập nhật' : 'Đã thêm') . " file mod {$safeName} thành công! App sẽ tự động tải về.";
+            }
+        }
+    }
+
+    elseif ($act === 'update_mod_item') {
+        $modId = trim((string)($_POST['mod_id'] ?? ''));
+        $category = strtolower(trim((string)($_POST['category'] ?? 'aim')));
+        if (!in_array($category, ['aim', 'chams', 'modskin'], true)) {
+            $category = 'aim';
+        }
+        $name = trim((string)($_POST['mod_name'] ?? ''));
+        $subtitle = trim((string)($_POST['subtitle'] ?? ''));
+        $status = strtolower(trim((string)($_POST['status'] ?? 'stable'))) === 'maintenance' ? 'maintenance' : 'stable';
+        $catalog = getModsCatalog();
+        $found = false;
+        foreach ($catalog['mods'] as &$m) {
+            if (is_array($m) && (string)($m['id'] ?? '') === $modId) {
+                if ($name !== '') {
+                    $m['name'] = $name;
+                }
+                $m['category'] = $category;
+                $m['subtitle'] = $subtitle;
+                $m['status'] = $status;
+                $m['updated_at'] = time();
+                if (!empty($_FILES['replace_file']['name']) && ($_FILES['replace_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                    $safeName = safeModFileName((string)($m['file_name'] ?? $_FILES['replace_file']['name']));
+                    $destPath = MOD_FILES_DIR . '/' . $safeName;
+                    if (@move_uploaded_file((string)$_FILES['replace_file']['tmp_name'], $destPath) || @copy((string)$_FILES['replace_file']['tmp_name'], $destPath)) {
+                        @chmod($destPath, 0644);
+                        $m['file_name'] = $safeName;
+                        $m['sha256'] = hash_file('sha256', $destPath);
+                        $m['size'] = intval(@filesize($destPath));
+                    }
+                }
+                $found = true;
+                break;
+            }
+        }
+        unset($m);
+        if ($found) {
+            $catalog['configured'] = true;
+            saveModsCatalog($catalog);
+            addLog('MOD_UPDATE', $actor, "Cập nhật thông tin mod ID {$modId}");
+            $msg = 'Đã cập nhật thông tin mod!';
+        } else {
+            $error = 'Không tìm thấy mod cần cập nhật.';
+        }
+    }
+
+    elseif ($act === 'delete_mod_item') {
+        $modId = trim((string)($_POST['mod_id'] ?? ''));
+        $catalog = getModsCatalog();
+        $newMods = [];
+        $deletedName = '';
+        foreach ($catalog['mods'] as $m) {
+            if (is_array($m) && (string)($m['id'] ?? '') === $modId) {
+                $deletedName = (string)($m['file_name'] ?? '');
+                continue;
+            }
+            $newMods[] = $m;
+        }
+        if ($deletedName !== '') {
+            $stillUsed = false;
+            foreach ($newMods as $nm) {
+                if (is_array($nm) && strcasecmp((string)($nm['file_name'] ?? ''), $deletedName) === 0) {
+                    $stillUsed = true;
+                    break;
+                }
+            }
+            if (!$stillUsed) {
+                $filePath = MOD_FILES_DIR . '/' . safeModFileName($deletedName);
+                if (@is_file($filePath)) {
+                    @unlink($filePath);
+                }
+            }
+            $catalog['configured'] = true;
+            $catalog['mods'] = $newMods;
+            saveModsCatalog($catalog);
+            addLog('MOD_DELETE', $actor, "Đã xóa mod {$deletedName}");
+            $msg = "Đã xóa mod {$deletedName}! App sẽ tự động gỡ mục này.";
+        } else {
+            $error = 'Không tìm thấy mod để xóa.';
+        }
+    }
+
+    elseif ($act === 'seed_default_mods') {
+        $catalog = getModsCatalog();
+        $existingFiles = [];
+        foreach ($catalog['mods'] as $m) {
+            if (is_array($m) && !empty($m['file_name'])) {
+                $existingFiles[strtolower((string)$m['file_name'])] = true;
+            }
+        }
+        $labels = CoreEngine::PRESET_LABELS;
+        $added = 0;
+        foreach (CoreEngine::BUNDLED_PRESETS as $fname) {
+            if (isset($existingFiles[strtolower($fname)])) {
+                continue;
+            }
+            $low = strtolower($fname);
+            $cat = 'aim';
+            $icon = 'scope';
+            if (strpos($low, 'modskin') !== false) {
+                $cat = 'modskin';
+                $icon = 'sparkles';
+            } elseif (strpos($low, 'chams') !== false || strpos($low, 'dinhvi') !== false || strpos($low, 'antena_') === 0) {
+                $cat = 'chams';
+                $icon = 'eye.fill';
+            }
+            $label = $labels[$fname] ?? strtoupper(pathinfo($fname, PATHINFO_FILENAME));
+            $safeName = safeModFileName($fname);
+            $filePath = MOD_FILES_DIR . '/' . $safeName;
+            $hasFile = @is_file($filePath);
+            $catalog['mods'][] = [
+                'id' => generateUuidV4(),
+                'category' => $cat,
+                'name' => $label,
+                'file_name' => $fname,
+                'icon_name' => $icon,
+                'subtitle' => $label . ' • Free Fire',
+                'detail_description' => 'Gói cấu hình ' . $label . ' đồng bộ từ Server Key.',
+                'sha256' => $hasFile ? hash_file('sha256', $filePath) : '',
+                'size' => $hasFile ? intval(@filesize($filePath)) : 0,
+                'status' => 'stable',
+                'message' => '',
+                'updated_at' => time(),
+            ];
+            $added++;
+        }
+        $catalog['configured'] = true;
+        saveModsCatalog($catalog);
+        addLog('MOD_SEED', $actor, "Khởi tạo {$added} mod mặc định vào Server Key");
+        $msg = "Đã nạp {$added} mục mặc định vào danh sách quản lý Server Key.";
+    }
+
     // PRG Pattern (Post/Redirect/Get): Chuyển hướng trình duyệt sang GET để F5 không bao giờ bị tạo key lặp lại
     if (!empty($msg)) {
         $_SESSION['flash_msg'] = $msg;
@@ -642,8 +852,10 @@ if ($isLoggedIn && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action
 
     $tabParam = 'keysTab';
     $returnTab = trim((string)($_POST['return_tab'] ?? ''));
-    if (in_array($returnTab, ['keysTab', 'securityTab', 'usersTab', 'settingsTab', 'logsTab'], true)) {
+    if (in_array($returnTab, ['keysTab', 'modsTab', 'securityTab', 'usersTab', 'settingsTab', 'logsTab'], true)) {
         $tabParam = $returnTab;
+    } elseif (in_array($act, ['upload_mod_file', 'update_mod_item', 'delete_mod_item', 'seed_default_mods'], true)) {
+        $tabParam = 'modsTab';
     } elseif (in_array($act, ['add_user', 'delete_user', 'toggle_status', 'reset_hwid', 'kick_user_session', 'extend_user'])) {
         $tabParam = 'usersTab';
     } elseif (in_array($act, ['update_settings', 'reset_master_hwid'])) {
@@ -660,6 +872,7 @@ $allUsers = getUsers();
 $allKeys = getKeys();
 $allLogs = readJsonFile(LOGS_FILE, []);
 $allManifests = getBuildManifests();
+$modsCatalog = getModsCatalog();
 $presetPoliciesView = CoreEngine::resolvePresetPolicies($settings);
 $allBannedDevices = getBannedDevices();
 $bannedHwidMap = [];
@@ -905,6 +1118,7 @@ foreach ($allKeys as $k) {
         <!-- Navigation Tabs -->
         <div class="tabs">
             <button class="tab-btn active" onclick="switchTab('keysTab', this)"><i class="fa-solid fa-key"></i> Tạo & Quản Lý 5 Loại Key</button>
+            <button class="tab-btn" onclick="switchTab('modsTab', this)"><i class="fa-solid fa-cubes"></i> Quản Lý File Mod (.3105) <span class="badge badge-vip" style="margin-left:4px;"><?= count($modsCatalog['mods'] ?? []) ?></span></button>
             <button class="tab-btn" onclick="switchTab('securityTab', this)">
                 <i class="fa-solid fa-shield-halved"></i> Server & Cập Nhật
                 <?php if (!$isServerOpenGlobal): ?>
@@ -1567,6 +1781,151 @@ foreach ($allKeys as $k) {
                                             <input type="hidden" name="hwid" value="<?= htmlspecialchars((string)$bd['hwid']) ?>">
                                             <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-unlock"></i> Gỡ Ban</button>
                                         </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: QUAN LY FILE MOD (.3105) -->
+        <div id="modsTab" class="tab-pane" style="display: none;">
+            <div class="content-card">
+                <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <span class="card-title"><i class="fa-solid fa-cloud-arrow-up"></i> Thêm / Upload File Mod (.3105) Lên Server</span>
+                    <form method="POST" style="margin:0;">
+                        <input type="hidden" name="action" value="seed_default_mods">
+                        <input type="hidden" name="return_tab" value="modsTab">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                        <button type="submit" class="btn btn-outline" style="font-size:12px; padding:7px 12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Nạp Danh Sách Mặc Định (AIM/CHAMS/MODSKIN)</button>
+                    </form>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
+                    Khi bạn <b>thêm file mới</b> hoặc <b>xóa file</b> tại đây, app trên iPhone sẽ tự động cập nhật lại danh sách AIM / CHAMS / MODSKIN và tự tải file <code>.3105</code> mới về máy mà <b>không cần build lại IPA</b>.
+                </p>
+                <form method="POST" enctype="multipart/form-data" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+                    <input type="hidden" name="action" value="upload_mod_file">
+                    <input type="hidden" name="return_tab" value="modsTab">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                    <div class="form-group">
+                        <label>Mục hiển thị trên App</label>
+                        <select name="category" class="form-control">
+                            <option value="aim">AIM</option>
+                            <option value="chams">CHAMS</option>
+                            <option value="modskin">MODSKIN</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tên hiển thị (VD: AIM HEAD V2)</label>
+                        <input type="text" name="mod_name" class="form-control" placeholder="Để trống sẽ lấy theo tên file">
+                    </div>
+                    <div class="form-group">
+                        <label>Mô tả ngắn</label>
+                        <input type="text" name="subtitle" class="form-control" placeholder="VD: Hỗ trợ ghim tâm • Free Fire">
+                    </div>
+                    <div class="form-group">
+                        <label>Icon (SF Symbol)</label>
+                        <select name="icon_name" class="form-control">
+                            <option value="">Tự động theo mục</option>
+                            <option value="scope">scope (Tâm ngắm)</option>
+                            <option value="eye.fill">eye.fill (Chams/Mắt)</option>
+                            <option value="antenna.radiowaves.left.and.right">antenna (Antena)</option>
+                            <option value="sparkles">sparkles (ModSkin)</option>
+                            <option value="figure.stand">figure.stand (Nhân vật)</option>
+                            <option value="cross.circle.fill">cross.circle.fill (Súng/Keo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Chọn file .3105 từ máy</label>
+                        <input type="file" name="mod_file" accept=".3105" required class="form-control" style="padding:8px;">
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-upload"></i> Tải Lên &amp; Đồng Bộ</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-list-check"></i> Danh Sách File Mod Đang Đồng Bộ (<?= count($modsCatalog['mods'] ?? []) ?>)</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Mục</th>
+                                <th>Tên &amp; File .3105</th>
+                                <th>Mô tả</th>
+                                <th>File trên Server</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($modsCatalog['mods'])): ?>
+                                <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có file mod nào trên Server. Hãy tải lên file <code>.3105</code> ở form trên hoặc bấm <b>Nạp Danh Sách Mặc Định</b>.</td></tr>
+                            <?php else: foreach ($modsCatalog['mods'] as $m):
+                                $mId = (string)($m['id'] ?? '');
+                                $mCat = (string)($m['category'] ?? 'aim');
+                                $mName = (string)($m['name'] ?? '');
+                                $mFile = (string)($m['file_name'] ?? '');
+                                $mSub = (string)($m['subtitle'] ?? '');
+                                $mStat = (string)($m['status'] ?? 'stable');
+                                $mPath = MOD_FILES_DIR . '/' . safeModFileName($mFile);
+                                $mHasFile = ($mFile !== '' && @is_file($mPath));
+                            ?>
+                                <tr>
+                                    <td><span class="badge badge-vip"><?= htmlspecialchars(strtoupper($mCat)) ?></span></td>
+                                    <td>
+                                        <div style="font-weight:700; color:#fff;"><?= htmlspecialchars($mName) ?></div>
+                                        <div style="font-size:11px; color:var(--text-muted); font-family:monospace;"><?= htmlspecialchars($mFile) ?></div>
+                                    </td>
+                                    <td style="font-size:12px; color:var(--text-muted); max-width:220px;"><?= htmlspecialchars($mSub) ?></td>
+                                    <td>
+                                        <?php if ($mHasFile): ?>
+                                            <span class="badge" style="background:rgba(16,185,129,0.18); color:#34d399;">Có file (<?= round(filesize($mPath)/1024, 1) ?> KB)</span>
+                                        <?php else: ?>
+                                            <span class="badge" style="background:rgba(245,158,11,0.18); color:#fbbf24;">Dùng file sẵn trong IPA</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ($mStat === 'maintenance'): ?>
+                                            <span class="badge badge-blocked">Bảo trì</span>
+                                        <?php else: ?>
+                                            <span class="badge" style="background:rgba(16,185,129,0.18); color:#34d399;">Ổn định</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                            <form method="POST" enctype="multipart/form-data" style="display:inline-flex; gap:4px; align-items:center;">
+                                                <input type="hidden" name="action" value="update_mod_item">
+                                                <input type="hidden" name="return_tab" value="modsTab">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                                                <input type="hidden" name="mod_id" value="<?= htmlspecialchars($mId) ?>">
+                                                <input type="text" name="mod_name" value="<?= htmlspecialchars($mName) ?>" class="form-control" style="width:110px; padding:4px 8px; font-size:12px;">
+                                                <select name="category" class="form-control" style="width:92px; padding:4px 6px; font-size:12px;">
+                                                    <option value="aim" <?= $mCat==='aim'?'selected':'' ?>>AIM</option>
+                                                    <option value="chams" <?= $mCat==='chams'?'selected':'' ?>>CHAMS</option>
+                                                    <option value="modskin" <?= $mCat==='modskin'?'selected':'' ?>>MODSKIN</option>
+                                                </select>
+                                                <input type="hidden" name="subtitle" value="<?= htmlspecialchars($mSub) ?>">
+                                                <select name="status" class="form-control" style="width:92px; padding:4px 6px; font-size:12px;">
+                                                    <option value="stable" <?= $mStat!=='maintenance'?'selected':'' ?>>Ổn định</option>
+                                                    <option value="maintenance" <?= $mStat==='maintenance'?'selected':'' ?>>Bảo trì</option>
+                                                </select>
+                                                <input type="file" name="replace_file" accept=".3105" title="Thay file .3105 mới" style="width:130px; font-size:11px; color:var(--text-muted);">
+                                                <button type="submit" class="btn btn-outline" style="padding:4px 9px; font-size:12px;">Lưu</button>
+                                            </form>
+                                            <form method="POST" onsubmit="return confirm('Xóa mod <?= htmlspecialchars($mName) ?>? App sẽ tự gỡ mục này!');" style="margin:0;">
+                                                <input type="hidden" name="action" value="delete_mod_item">
+                                                <input type="hidden" name="return_tab" value="modsTab">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                                                <input type="hidden" name="mod_id" value="<?= htmlspecialchars($mId) ?>">
+                                                <button type="submit" class="btn btn-danger" style="padding:4px 9px; font-size:12px;"><i class="fa-solid fa-trash"></i></button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; endif; ?>
