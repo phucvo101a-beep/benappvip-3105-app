@@ -1856,8 +1856,20 @@ foreach ($allKeys as $k) {
             </div>
 
             <div class="content-card">
-                <div class="card-header">
-                    <span class="card-title"><i class="fa-solid fa-list-check"></i> Danh Sách File Mod Đang Đồng Bộ (<?= count($modsCatalog['mods'] ?? []) ?>)</span>
+                <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <span class="card-title"><i class="fa-solid fa-list-check"></i> Danh Sách File Mod Đang Đồng Bộ (<span id="modsVisibleCount"><?= count($modsCatalog['mods'] ?? []) ?></span>/<?= count($modsCatalog['mods'] ?? []) ?>)</span>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <div style="position:relative;">
+                            <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:12px;"></i>
+                            <input type="text" id="searchModInput" class="form-input" placeholder="Tìm tên mod hoặc file .3105..." oninput="filterMods()" style="padding-left:32px; width:240px; height:38px; font-size:12.5px;">
+                        </div>
+                        <select id="filterModCategory" class="form-select" onchange="filterMods()" style="width:auto; height:38px; font-size:12.5px; padding:0 12px;">
+                            <option value="all">Tất cả mục</option>
+                            <option value="aim">AIM</option>
+                            <option value="chams">CHAMS</option>
+                            <option value="modskin">MODSKIN</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="table-responsive">
                     <table>
@@ -1871,7 +1883,7 @@ foreach ($allKeys as $k) {
                                 <th>THAO TÁC</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="modsTableBody">
                             <?php if (empty($modsCatalog['mods'])): ?>
                                 <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:28px;">Chưa có file mod nào trên Server. Hãy tải lên file <span class="code-box">.3105</span> ở form trên hoặc bấm <strong style="color:#fff;">Nạp Danh Sách Mặc Định</strong>.</td></tr>
                             <?php else: foreach ($modsCatalog['mods'] as $m):
@@ -1884,7 +1896,7 @@ foreach ($allKeys as $k) {
                                 $mPath = MOD_FILES_DIR . '/' . safeModFileName($mFile);
                                 $mHasFile = ($mFile !== '' && @is_file($mPath));
                             ?>
-                                <tr>
+                                <tr class="mod-row" data-category="<?= htmlspecialchars(strtolower($mCat)) ?>" data-search="<?= htmlspecialchars(strtolower($mName . ' ' . $mFile . ' ' . $mSub)) ?>">
                                     <td><span class="badge badge-vip"><?= htmlspecialchars(strtoupper($mCat)) ?></span></td>
                                     <td>
                                         <div style="font-weight:700; color:#fff;"><?= htmlspecialchars($mName) ?></div>
@@ -2268,6 +2280,24 @@ foreach ($allKeys as $k) {
     </div>
 
     <script>
+        function filterMods() {
+            var q = (document.getElementById('searchModInput')?.value || '').trim().toLowerCase();
+            var cat = document.getElementById('filterModCategory')?.value || 'all';
+            var rows = document.querySelectorAll('#modsTableBody tr.mod-row');
+            var count = 0;
+            rows.forEach(function(row) {
+                var rCat = row.getAttribute('data-category') || '';
+                var rSearch = row.getAttribute('data-search') || '';
+                var matchCat = (cat === 'all' || rCat === cat);
+                var matchQuery = (!q || rSearch.indexOf(q) !== -1);
+                var show = matchCat && matchQuery;
+                row.style.display = show ? '' : 'none';
+                if (show) count++;
+            });
+            var counterEl = document.getElementById('modsVisibleCount');
+            if (counterEl) counterEl.textContent = count;
+        }
+
         function filterKeys() {
             var query = (document.getElementById('searchKeyInput')?.value || '').trim().toLowerCase();
             var statusFilter = document.getElementById('filterKeyStatus')?.value || 'all';
