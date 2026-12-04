@@ -1796,53 +1796,61 @@ foreach ($allKeys as $k) {
                 <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <span class="card-title"><i class="fa-solid fa-cloud-arrow-up"></i> Thêm / Upload File Mod (.3105) Lên Server</span>
                     <form method="POST" style="margin:0;">
+                        <?= csrfField() ?>
                         <input type="hidden" name="action" value="seed_default_mods">
                         <input type="hidden" name="return_tab" value="modsTab">
-                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-                        <button type="submit" class="btn btn-outline" style="font-size:12px; padding:7px 12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Nạp Danh Sách Mặc Định (AIM/CHAMS/MODSKIN)</button>
+                        <button type="submit" class="btn btn-sm" style="background: rgba(168,85,247,0.16); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.4);">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Nạp Danh Sách Mặc Định (AIM/CHAMS/MODSKIN)
+                        </button>
                     </form>
                 </div>
-                <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
-                    Khi bạn <b>thêm file mới</b> hoặc <b>xóa file</b> tại đây, app trên iPhone sẽ tự động cập nhật lại danh sách AIM / CHAMS / MODSKIN và tự tải file <code>.3105</code> mới về máy mà <b>không cần build lại IPA</b>.
+                <p style="font-size:13px; color:var(--text-muted); margin: 0 0 16px 0;">
+                    Khi bạn <strong style="color:#fff;">thêm file mới</strong> hoặc <strong style="color:#fff;">xóa file</strong> tại đây, app trên iPhone sẽ tự động cập nhật lại danh sách AIM / CHAMS / MODSKIN và tự tải file <span class="code-box">.3105</span> mới về máy mà <strong style="color:#34d399;">không cần build lại IPA</strong>.
                 </p>
-                <form method="POST" enctype="multipart/form-data" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+                <form method="POST" enctype="multipart/form-data">
+                    <?= csrfField() ?>
                     <input type="hidden" name="action" value="upload_mod_file">
                     <input type="hidden" name="return_tab" value="modsTab">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-                    <div class="form-group">
-                        <label>Mục hiển thị trên App</label>
-                        <select name="category" class="form-control">
-                            <option value="aim">AIM</option>
-                            <option value="chams">CHAMS</option>
-                            <option value="modskin">MODSKIN</option>
-                        </select>
+                    <div class="form-row">
+                        <div>
+                            <label class="form-label">Mục hiển thị trên App</label>
+                            <select name="category" class="form-select">
+                                <option value="aim">AIM</option>
+                                <option value="chams">CHAMS</option>
+                                <option value="modskin">MODSKIN</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Tên hiển thị (VD: AIM HEAD V2)</label>
+                            <input type="text" name="mod_name" class="form-input" placeholder="Để trống sẽ lấy theo tên file">
+                        </div>
+                        <div>
+                            <label class="form-label">Mô tả ngắn</label>
+                            <input type="text" name="subtitle" class="form-input" placeholder="VD: Hỗ trợ ghim tâm • Free Fire">
+                        </div>
+                        <div>
+                            <label class="form-label">Icon (SF Symbol)</label>
+                            <select name="icon_name" class="form-select">
+                                <option value="">Tự động theo mục</option>
+                                <option value="scope">scope (Tâm ngắm)</option>
+                                <option value="eye.fill">eye.fill (Chams / Mắt)</option>
+                                <option value="antenna.radiowaves.left.and.right">antenna (Antena)</option>
+                                <option value="sparkles">sparkles (ModSkin)</option>
+                                <option value="figure.stand">figure.stand (Nhân vật)</option>
+                                <option value="cross.circle.fill">cross.circle.fill (Súng / Keo)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Tên hiển thị (VD: AIM HEAD V2)</label>
-                        <input type="text" name="mod_name" class="form-control" placeholder="Để trống sẽ lấy theo tên file">
-                    </div>
-                    <div class="form-group">
-                        <label>Mô tả ngắn</label>
-                        <input type="text" name="subtitle" class="form-control" placeholder="VD: Hỗ trợ ghim tâm • Free Fire">
-                    </div>
-                    <div class="form-group">
-                        <label>Icon (SF Symbol)</label>
-                        <select name="icon_name" class="form-control">
-                            <option value="">Tự động theo mục</option>
-                            <option value="scope">scope (Tâm ngắm)</option>
-                            <option value="eye.fill">eye.fill (Chams/Mắt)</option>
-                            <option value="antenna.radiowaves.left.and.right">antenna (Antena)</option>
-                            <option value="sparkles">sparkles (ModSkin)</option>
-                            <option value="figure.stand">figure.stand (Nhân vật)</option>
-                            <option value="cross.circle.fill">cross.circle.fill (Súng/Keo)</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="grid-column: span 2;">
-                        <label>Chọn file .3105 từ máy</label>
-                        <input type="file" name="mod_file" accept=".3105" required class="form-control" style="padding:8px;">
-                    </div>
-                    <div class="form-group" style="display:flex; align-items:flex-end;">
-                        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-upload"></i> Tải Lên &amp; Đồng Bộ</button>
+                    <div class="form-row" style="align-items: end;">
+                        <div style="grid-column: span 2;">
+                            <label class="form-label">Chọn file .3105 từ máy</label>
+                            <input type="file" name="mod_file" accept=".3105" required class="form-input" style="padding: 9px 12px; color: var(--text-muted); cursor: pointer;">
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; justify-content: center;">
+                                <i class="fa-solid fa-upload"></i> Tải Lên &amp; Đồng Bộ
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -1851,21 +1859,21 @@ foreach ($allKeys as $k) {
                 <div class="card-header">
                     <span class="card-title"><i class="fa-solid fa-list-check"></i> Danh Sách File Mod Đang Đồng Bộ (<?= count($modsCatalog['mods'] ?? []) ?>)</span>
                 </div>
-                <div class="table-wrap">
-                    <table class="data-table">
+                <div class="table-responsive">
+                    <table>
                         <thead>
                             <tr>
-                                <th>Mục</th>
-                                <th>Tên &amp; File .3105</th>
-                                <th>Mô tả</th>
-                                <th>File trên Server</th>
-                                <th>Trạng thái</th>
-                                <th>Thao tác</th>
+                                <th>MỤC</th>
+                                <th>TÊN &amp; FILE .3105</th>
+                                <th>MÔ TẢ</th>
+                                <th>FILE TRÊN SERVER</th>
+                                <th>TRẠNG THÁI</th>
+                                <th>THAO TÁC</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($modsCatalog['mods'])): ?>
-                                <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có file mod nào trên Server. Hãy tải lên file <code>.3105</code> ở form trên hoặc bấm <b>Nạp Danh Sách Mặc Định</b>.</td></tr>
+                                <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:28px;">Chưa có file mod nào trên Server. Hãy tải lên file <span class="code-box">.3105</span> ở form trên hoặc bấm <strong style="color:#fff;">Nạp Danh Sách Mặc Định</strong>.</td></tr>
                             <?php else: foreach ($modsCatalog['mods'] as $m):
                                 $mId = (string)($m['id'] ?? '');
                                 $mCat = (string)($m['category'] ?? 'aim');
@@ -1880,50 +1888,48 @@ foreach ($allKeys as $k) {
                                     <td><span class="badge badge-vip"><?= htmlspecialchars(strtoupper($mCat)) ?></span></td>
                                     <td>
                                         <div style="font-weight:700; color:#fff;"><?= htmlspecialchars($mName) ?></div>
-                                        <div style="font-size:11px; color:var(--text-muted); font-family:monospace;"><?= htmlspecialchars($mFile) ?></div>
+                                        <div style="font-size:11px; color:var(--text-muted); font-family:monospace; margin-top:2px;"><?= htmlspecialchars($mFile) ?></div>
                                     </td>
                                     <td style="font-size:12px; color:var(--text-muted); max-width:220px;"><?= htmlspecialchars($mSub) ?></td>
                                     <td>
                                         <?php if ($mHasFile): ?>
-                                            <span class="badge" style="background:rgba(16,185,129,0.18); color:#34d399;">Có file (<?= round(filesize($mPath)/1024, 1) ?> KB)</span>
+                                            <span class="badge badge-active">Có file (<?= round(filesize($mPath)/1024, 1) ?> KB)</span>
                                         <?php else: ?>
                                             <span class="badge" style="background:rgba(245,158,11,0.18); color:#fbbf24;">Dùng file sẵn trong IPA</span>
                                         <?php endif; ?>
                                     </td>
                                     <td>
-                                        <?php if ($mStat === 'maintenance'): ?>
-                                            <span class="badge badge-blocked">Bảo trì</span>
-                                        <?php else: ?>
-                                            <span class="badge" style="background:rgba(16,185,129,0.18); color:#34d399;">Ổn định</span>
-                                        <?php endif; ?>
+                                        <?= $mStat === 'maintenance'
+                                            ? '<span class="badge badge-blocked">Bảo trì</span>'
+                                            : '<span class="badge badge-active">Ổn định</span>' ?>
                                     </td>
                                     <td>
                                         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                            <form method="POST" enctype="multipart/form-data" style="display:inline-flex; gap:4px; align-items:center;">
+                                            <form method="POST" enctype="multipart/form-data" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                                <?= csrfField() ?>
                                                 <input type="hidden" name="action" value="update_mod_item">
                                                 <input type="hidden" name="return_tab" value="modsTab">
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
                                                 <input type="hidden" name="mod_id" value="<?= htmlspecialchars($mId) ?>">
-                                                <input type="text" name="mod_name" value="<?= htmlspecialchars($mName) ?>" class="form-control" style="width:110px; padding:4px 8px; font-size:12px;">
-                                                <select name="category" class="form-control" style="width:92px; padding:4px 6px; font-size:12px;">
+                                                <input type="text" name="mod_name" value="<?= htmlspecialchars($mName) ?>" class="form-input" style="width:125px; padding:6px 9px; font-size:12px;">
+                                                <select name="category" class="form-select" style="width:96px; padding:6px 8px; font-size:12px;">
                                                     <option value="aim" <?= $mCat==='aim'?'selected':'' ?>>AIM</option>
                                                     <option value="chams" <?= $mCat==='chams'?'selected':'' ?>>CHAMS</option>
                                                     <option value="modskin" <?= $mCat==='modskin'?'selected':'' ?>>MODSKIN</option>
                                                 </select>
                                                 <input type="hidden" name="subtitle" value="<?= htmlspecialchars($mSub) ?>">
-                                                <select name="status" class="form-control" style="width:92px; padding:4px 6px; font-size:12px;">
+                                                <select name="status" class="form-select" style="width:96px; padding:6px 8px; font-size:12px;">
                                                     <option value="stable" <?= $mStat!=='maintenance'?'selected':'' ?>>Ổn định</option>
                                                     <option value="maintenance" <?= $mStat==='maintenance'?'selected':'' ?>>Bảo trì</option>
                                                 </select>
-                                                <input type="file" name="replace_file" accept=".3105" title="Thay file .3105 mới" style="width:130px; font-size:11px; color:var(--text-muted);">
-                                                <button type="submit" class="btn btn-outline" style="padding:4px 9px; font-size:12px;">Lưu</button>
+                                                <input type="file" name="replace_file" accept=".3105" title="Thay file .3105 mới" class="form-input" style="width:165px; padding:5px 8px; font-size:11px; color:var(--text-muted);">
+                                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
                                             </form>
                                             <form method="POST" onsubmit="return confirm('Xóa mod <?= htmlspecialchars($mName) ?>? App sẽ tự gỡ mục này!');" style="margin:0;">
+                                                <?= csrfField() ?>
                                                 <input type="hidden" name="action" value="delete_mod_item">
                                                 <input type="hidden" name="return_tab" value="modsTab">
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
                                                 <input type="hidden" name="mod_id" value="<?= htmlspecialchars($mId) ?>">
-                                                <button type="submit" class="btn btn-danger" style="padding:4px 9px; font-size:12px;"><i class="fa-solid fa-trash"></i></button>
+                                                <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
                                             </form>
                                         </div>
                                     </td>
