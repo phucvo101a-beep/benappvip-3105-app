@@ -124,7 +124,7 @@ struct PatchProjectsView: View {
                                 .compatMaterialBackground(.ultraThin, in: Capsule())
                                 .compatOverlay { Capsule().strokeBorder(AppTheme.accentSoft.opacity(0.28), lineWidth: 0.75) }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PlainButtonStyle())
                             .disabled(modSync.isSyncing)
 
                             HStack(spacing: 6) {
@@ -3048,7 +3048,7 @@ struct ProxyModPresetDetailView: View {
                         }
                     }
                 }
-                .tint(AppTheme.success)
+                .toggleStyle(SwitchToggleStyle(tint: AppTheme.success))
                 .disabled(isWorking || (isMaintenance && !isApplied))
             }
 
