@@ -35,6 +35,9 @@ struct PatchProjectsView: View {
     @State private var isImportingWallpapers = false
     @State private var showSimulatedWallpaperDetail = false
     @State private var simulatedWallpaperDetailGate = OneShotPresentationGate()
+    @State private var busyModID: UUID? = nil
+    @State private var resolvedModIDs: [UUID: UUID] = [:]
+    @State private var modToggleAlert: ModToggleAlertItem? = nil
     let isActive: Bool
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
@@ -155,15 +158,28 @@ struct PatchProjectsView: View {
                             ]
                             LazyVGrid(columns: gridColumns, spacing: 10) {
                                 ForEach(Array(categoryPresets.enumerated()), id: \.element.id) { index, mod in
-                                    NavigationLink(destination:
-                                        ProxyModPresetDetailView(mod: mod, onModified: {
-                                            receiptRevision &+= 1
-                                        })
-                                    ) {
-                                        tacticalModuleCard(mod, index: index, revision: receiptRevision)
+                                    ZStack(alignment: .topTrailing) {
+                                        NavigationLink(destination:
+                                            ProxyModPresetDetailView(mod: mod, onModified: {
+                                                receiptRevision &+= 1
+                                            })
+                                        ) {
+                                            tacticalModuleCard(mod, index: index, revision: receiptRevision)
+                                        }
+                                        .buttonStyle(TactileButtonStyle(cornerRadius: 20))
+
+                                        cardQuickToggle(for: mod)
+                                            .padding(.top, 8)
+                                            .padding(.trailing, 8)
                                     }
-                                    .buttonStyle(TactileButtonStyle(cornerRadius: 20))
                                 }
+                            }
+                            .alert(item: $modToggleAlert) { item in
+                                Alert(
+                                    title: Text(item.title),
+                                    message: Text(item.message),
+                                    dismissButton: .default(Text("OK"))
+                                )
                             }
                         }
                     }
@@ -637,9 +653,136 @@ struct PatchProjectsView: View {
         .padding(.vertical, 4)
     }
 
+    private func effectiveModID(for mod: ProxyModPreset) -> UUID {
+        resolvedModIDs[mod.id] ?? mod.id
+    }
+
+    @ViewBuilder
+    private func cardQuickToggle(for mod: ProxyModPreset) -> some View {
+        let _ = receiptRevision >= 0
+        let isApplied = DevicePatchService.latestReceipt(projectID: effectiveModID(for: mod)) != nil
+        let isMaintenance = keyAuth.presetStatus(for: mod.fileName)?.isMaintenance == true
+
+        if busyModID == mod.id {
+            ProgressView()
+                .compatProgressTint(AppTheme.accent)
+                .frame(width: 44, height: 26)
+        } else if isMaintenance && !isApplied {
+            Text("BẢO TRÌ")
+                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .compatForegroundStyle(Color.orange)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .compatBackground(Color.orange.opacity(0.14), in: Capsule())
+        } else {
+            Toggle(
+                "",
+                isOn: Binding<Bool>(
+                    get: { isApplied },
+                    set: { enable in
+                        toggleModFromGrid(mod, enable: enable)
+                    }
+                )
+            )
+            .labelsHidden()
+            .toggleStyle(SwitchToggleStyle(tint: AppTheme.success))
+            .scaleEffect(0.75)
+            .disabled(busyModID != nil)
+        }
+    }
+
+    private func toggleModFromGrid(_ mod: ProxyModPreset, enable: Bool) {
+        guard busyModID == nil else { return }
+        let targetID = effectiveModID(for: mod)
+        if enable {
+            guard let ticket = KeyAuthManager.shared.activeVerifiedTicket else {
+                modToggleAlert = ModToggleAlertItem(
+                    title: "Yêu cầu xác thực",
+                    message: "Phiên bản quyền không hợp lệ hoặc đã hết hạn. Vui lòng xác thực lại Key."
+                )
+                return
+            }
+            busyModID = mod.id
+            Task.detached(priority: .userInitiated) {
+                do {
+                    guard let data = mod.loadData() else {
+                        await MainActor.run {
+                            busyModID = nil
+                            modToggleAlert = ModToggleAlertItem(
+                                title: "Lỗi tệp tin",
+                                message: "Không thể đọc tệp \(mod.fileName)."
+                            )
+                        }
+                        return
+                    }
+                    let decoded = try PatchPackageCodec.isV4(data)
+                        ? PatchPackageCodec.decodeV4(data, ticket: ticket)
+                        : PatchPackageCodec.decode(data, password: nil)
+                    var secureProject = decoded.project
+                    secureProject.isPrivate = true
+                    let appliedID = secureProject.id
+                    do {
+                        _ = try DevicePatchService.apply(project: secureProject)
+                    } catch PatchPackageError.projectAlreadyApplied {
+                        for idx in secureProject.rules.indices {
+                            secureWipeData(&secureProject.rules[idx].replacementData)
+                        }
+                        var ck = decoded.contentKey
+                        secureWipeData(&ck)
+                        await MainActor.run {
+                            resolvedModIDs[mod.id] = appliedID
+                            DevicePatchService.preloadReceipts(for: [appliedID])
+                            busyModID = nil
+                            receiptRevision &+= 1
+                        }
+                        return
+                    }
+                    for idx in secureProject.rules.indices {
+                        secureWipeData(&secureProject.rules[idx].replacementData)
+                    }
+                    var ck = decoded.contentKey
+                    secureWipeData(&ck)
+                    await MainActor.run {
+                        resolvedModIDs[mod.id] = appliedID
+                        busyModID = nil
+                        receiptRevision &+= 1
+                    }
+                } catch {
+                    await MainActor.run {
+                        busyModID = nil
+                        modToggleAlert = ModToggleAlertItem(
+                            title: "Không thể áp dụng",
+                            message: error.localizedDescription
+                        )
+                    }
+                }
+            }
+        } else {
+            guard let receipt = DevicePatchService.latestReceipt(projectID: targetID) else { return }
+            busyModID = mod.id
+            Task.detached(priority: .userInitiated) {
+                do {
+                    try DevicePatchService.restore(receipt: receipt, allowChangedTargets: true)
+                    await MainActor.run {
+                        busyModID = nil
+                        receiptRevision &+= 1
+                    }
+                } catch {
+                    await MainActor.run {
+                        busyModID = nil
+                        modToggleAlert = ModToggleAlertItem(
+                            title: "Khôi phục thất bại",
+                            message: error.localizedDescription
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private func tacticalModuleCard(_ mod: ProxyModPreset, index: Int, revision: Int) -> some View {
         let _ = revision >= 0
-        let isApplied = DevicePatchService.latestReceipt(projectID: mod.id) != nil
+        let isApplied = DevicePatchService.latestReceipt(projectID: effectiveModID(for: mod)) != nil
         let runtimeStatus = keyAuth.presetStatus(for: mod.fileName)
         let isMaintenance = runtimeStatus?.isMaintenance ?? false
         let tintColor: Color = isMaintenance ? Color.orange : (isApplied ? AppTheme.success : AppTheme.accent)
@@ -657,18 +800,7 @@ struct PatchProjectsView: View {
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .compatForegroundStyle(Color.white.opacity(0.28))
 
-                Spacer(minLength: 4)
-
-                if isMaintenance {
-                    Text("BẢO TRÌ")
-                        .font(.system(size: 8.5, weight: .bold, design: .rounded))
-                        .compatForegroundStyle(Color.orange)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2.5)
-                        .compatBackground(Color.orange.opacity(0.14), in: Capsule())
-                } else {
-                    PulseLED(color: AppTheme.success, size: 6, isAnimated: false)
-                }
+                Spacer(minLength: 48)
             }
 
             Spacer(minLength: 2)
@@ -2131,6 +2263,12 @@ struct ProxyModOutfitPreview {
             ProxyModOutfitSlot(id: "action", label: "Hành động", value: action, iconName: "bolt.fill")
         ]
     }
+}
+
+private struct ModToggleAlertItem: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
 }
 
 struct ProxyModPreset: Identifiable {
