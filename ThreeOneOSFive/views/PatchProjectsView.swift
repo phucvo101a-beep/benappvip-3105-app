@@ -2841,7 +2841,7 @@ final class RemoteModSyncService: ObservableObject {
             if fileName.isEmpty { continue }
 
             let bundledMatch = bundledByFile[fileName.lowercased()]
-            let uuid = UUID(uuidString: idStr) ?? bundledMatch?.id ?? UUID()
+            let uuid = bundledMatch?.id ?? UUID(uuidString: idStr) ?? UUID()
             presets.append(ProxyModPreset(
                 id: uuid,
                 category: cat,
@@ -2871,9 +2871,15 @@ struct ProxyModPresetDetailView: View {
     @State private var showRestoreConfirm = false
     @State private var statusToggle = false
     @State private var showOutfitZoom = false
+    @State private var resolvedProjectID: UUID? = nil
+
+    private var effectiveProjectID: UUID {
+        resolvedProjectID ?? mod.id
+    }
 
     private var receipt: PatchTransactionReceipt? {
-        DevicePatchService.latestReceipt(projectID: mod.id)
+        _ = statusToggle
+        return DevicePatchService.latestReceipt(projectID: effectiveProjectID)
     }
 
     private var isApplied: Bool {
@@ -3156,13 +3162,34 @@ struct ProxyModPresetDetailView: View {
                     : PatchPackageCodec.decode(data, password: nil)
                 var secureProject = decoded.project
                 secureProject.isPrivate = true
-                _ = try DevicePatchService.apply(project: secureProject)
+                let appliedID = secureProject.id
+                do {
+                    _ = try DevicePatchService.apply(project: secureProject)
+                } catch PatchPackageError.projectAlreadyApplied {
+                    for idx in secureProject.rules.indices {
+                        secureWipeData(&secureProject.rules[idx].replacementData)
+                    }
+                    var ck = decoded.contentKey
+                    secureWipeData(&ck)
+                    await MainActor.run {
+                        self.resolvedProjectID = appliedID
+                        DevicePatchService.preloadReceipts(for: [appliedID])
+                        isWorking = false
+                        statusToggle.toggle()
+                        onModified()
+                        alertTitle = "Thông báo"
+                        alertMessage = "Bản mod \(mod.name) đã được áp dụng trước đó. Công tắc đã được bật — bạn có thể gạt tắt để khôi phục."
+                        showAlert = true
+                    }
+                    return
+                }
                 for idx in secureProject.rules.indices {
                     secureWipeData(&secureProject.rules[idx].replacementData)
                 }
                 var ck = decoded.contentKey
                 secureWipeData(&ck)
                 await MainActor.run {
+                    self.resolvedProjectID = appliedID
                     isWorking = false
                     statusToggle.toggle()
                     onModified()
