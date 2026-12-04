@@ -74,7 +74,7 @@ SWIFT_STRING_TARGET_FILES = [
 ]
 
 SENSITIVE_SWIFT_PATTERNS = (
-    "20-10.store",
+    "zypherle.shop",
     "phuciosvn.com",
     "api.php",
     "/api/",
@@ -242,7 +242,7 @@ def run_obfuscation(
     bundle_master_hex: str,
     spki_primary_hex: str = "00" * 32,
     spki_backup_hex: str = "00" * 32,
-    api_host: str = "20-10.store",
+    api_host: str = "zypherle.shop",
     api_path: str = "/api/v3",
     strict: bool = True,
 ) -> Dict:
@@ -483,7 +483,7 @@ def main() -> None:
     parser.add_argument("--bundle-master", default=os.environ.get("SEC_BUNDLE_MASTER_KEY", ""))
     parser.add_argument("--spki-primary", default=os.environ.get("SEC_SPKI_PIN_PRIMARY", "") or ("00" * 32))
     parser.add_argument("--spki-backup", default=os.environ.get("SEC_SPKI_PIN_BACKUP", "") or ("00" * 32))
-    parser.add_argument("--api-host", default=os.environ.get("SEC_API_HOST", "") or "20-10.store")
+    parser.add_argument("--api-host", default=os.environ.get("SEC_API_HOST", "") or "zypherle.shop")
     parser.add_argument("--api-path", default=os.environ.get("SEC_API_PATH", "") or "/api/v3")
     parser.add_argument("--non-strict", action="store_true")
     parser.add_argument("--marker-out", type=Path, default=None)

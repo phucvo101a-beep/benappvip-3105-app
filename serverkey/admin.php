@@ -808,7 +808,7 @@ foreach ($allKeys as $k) {
                 <i class="fa-solid fa-laptop-code" style="color: #22d3ee;"></i> Bảo mật 1 Thiết Bị: Mỗi tài khoản chỉ được phép đăng nhập cố định trên 1 thiết bị (HWID).
             </div>
             <div style="text-align: center; margin-top: 18px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 16px;">
-                <a href="https://20-10.store/admin.php?tab=keysTab" target="_blank" style="color: #22d3ee; text-decoration: none; font-size: 12.5px; font-weight: 600;">
+                <a href="https://zypherle.shop/admin.php?tab=keysTab" target="_blank" style="color: #22d3ee; text-decoration: none; font-size: 12.5px; font-weight: 600;">
                     <i class="fa-solid fa-globe"></i> Ben App Vip Server Key
                 </a>
             </div>
@@ -864,7 +864,7 @@ foreach ($allKeys as $k) {
                 <i class="fa-solid fa-user-shield" style="color: #34d399;"></i>
                 <strong style="color: #fff;"><?= htmlspecialchars($_SESSION['admin_current_user'] ?? $settings['admin_user']) ?></strong>
             </span>
-            <a href="https://20-10.store/admin.php?tab=keysTab" target="_blank" class="nav-btn"><i class="fa-solid fa-globe"></i> Ben App Vip</a>
+            <a href="https://zypherle.shop/admin.php?tab=keysTab" target="_blank" class="nav-btn"><i class="fa-solid fa-globe"></i> Ben App Vip</a>
             <a href="admin.php?action=logout" class="nav-btn logout"><i class="fa-solid fa-power-off"></i> Đăng Xuất</a>
         </div>
     </nav>
@@ -1325,7 +1325,7 @@ foreach ($allKeys as $k) {
                         </div>
                         <div>
                             <label class="form-label">Link Tải Bản Mới (download_url)</label>
-                            <input type="url" name="download_url" class="form-input" value="<?= htmlspecialchars($settings['download_url'] ?? '') ?>" placeholder="https://20-10.store/download">
+                            <input type="url" name="download_url" class="form-input" value="<?= htmlspecialchars($settings['download_url'] ?? '') ?>" placeholder="https://zypherle.shop/download">
                         </div>
                     </div>
 

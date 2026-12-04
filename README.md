@@ -2,7 +2,7 @@
 
 Phiên bản tùy biến của **ThreeOneOSFive (3105)** dành cho iOS bởi **Ben App Vip**.
 
-- **Server Key Admin**: `https://20-10.store/admin.php?tab=keysTab`
+- **Server Key Admin**: `https://zypherle.shop/admin.php?tab=keysTab`
 - **GitHub Repository**: `https://github.com/phucvo101a-beep/benappvip-3105-app`
 
 ## Tự động Build IPA trên GitHub Actions (qua GitHub Desktop)
