@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Comprehensive 5-Scenario Zero-Trust Security Verification Suite for PHUCVN IPA DEV.
+Comprehensive 5-Scenario Zero-Trust Security Verification Suite for Ben App Vip.
 Runs natively on Python 3.12 stdlib AND optionally cross-tests live compiled
 `serverkey_core` (--rust-bin) or `php` (--php-bin) engines when present.
 """
@@ -943,7 +943,7 @@ class SecuritySuiteTests(unittest.TestCase):
         self.assertIn("adminDeviceFp", admin_text)
 
         # Deterministic Python verification mirroring config.php HMAC cookie + HWID binding
-        secret = hashlib.sha256(b"PHUCVN-DEV-COOKIE|unit-test-pepper").digest()
+        secret = hashlib.sha256(b"BENAPPVIP-DEV-COOKIE|unit-test-pepper").digest()
 
         def ua_family(ua: str) -> str:
             u = ua.lower()

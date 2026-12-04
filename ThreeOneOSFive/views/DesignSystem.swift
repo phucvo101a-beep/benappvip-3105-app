@@ -3,10 +3,10 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Shared visual language for the PHUCVN IPA DEV "Obsidian Dev Pro" interface.
+/// Shared visual language for the Ben App Vip "Obsidian Dev Pro" interface.
 /// Presentation-only tokens and components live here; file, patch and device services are untouched.
 enum AppBrand {
-    static let name = "PHUCVN IPA DEV"
+    static let name = "Ben App Vip"
     static let artworkAsset = "BrandArtwork"
 }
 

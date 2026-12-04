@@ -1,6 +1,6 @@
 <?php
 /**
- * PHUCVN IPA DEV - Zero-Trust API Gateway V3
+ * Ben App Vip - Zero-Trust API Gateway V3
  * Dispatches requests to compiled `serverkey_core` (daemon/CLI) with CoreEngine PHP ext-sodium fallback.
  */
 

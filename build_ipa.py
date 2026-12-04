@@ -29,7 +29,7 @@ except Exception:
 
 import re
 
-def detect_github_repo(default_owner: str = "phucvo101a-beep", default_name: str = "phucvn-3105-app"):
+def detect_github_repo(default_owner: str = "phucvo101a-beep", default_name: str = "benappvip-3105-app"):
     git_cfg = Path(__file__).resolve().parent / ".git" / "config"
     if git_cfg.is_file():
         try:
@@ -42,14 +42,14 @@ def detect_github_repo(default_owner: str = "phucvo101a-beep", default_name: str
     return default_owner, default_name
 
 REPO_OWNER, REPO_NAME = detect_github_repo()
-IPA_FILENAME = "phucvn-ipa-dev-unsigned.ipa"
+IPA_FILENAME = "ben-app-vip-unsigned.ipa"
 API_BASE = f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}"
 RELEASE_URL = f"https://github.com/{REPO_OWNER}/{REPO_NAME}/releases/download/latest/{IPA_FILENAME}"
 HEADERS = {"User-Agent": "BuildIPATool/1.0"}
 
 def print_banner():
     print(f"{CYAN}{BOLD}=" * 60)
-    print(f"{GREEN}{BOLD}       PHUCVN IPA DEV - TỰ ĐỘNG THEO DÕI & TẢI BUILD IPA")
+    print(f"{GREEN}{BOLD}       BEN APP VIP - TỰ ĐỘNG THEO DÕI & TẢI BUILD IPA")
     print(f"{CYAN}       Kho lưu trữ: https://github.com/{REPO_OWNER}/{REPO_NAME}")
     print(f"{CYAN}{BOLD}=" * 60 + f"{RESET}\n")
 

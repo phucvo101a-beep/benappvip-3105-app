@@ -1,5 +1,5 @@
 @echo off
-title PHUCVN IPA DEV - Build IPA Tool
+title Ben App Vip - Build IPA Tool
 cd /d "%~dp0"
 
 python build_ipa.py

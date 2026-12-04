@@ -18,20 +18,20 @@
 
 
 "onboarding.step" = "Bước %@ / %@";
-"onboarding.welcome_title" = "Chào mừng đến với PHUCVN IPA DEV";
+"onboarding.welcome_title" = "Chào mừng đến với Ben App Vip";
 "onboarding.welcome_message" = "Quản lý dự án, dữ liệu ứng dụng và các công cụ bảo trì trên cùng một giao diện. Hãy kiểm tra phiên bản iOS trước khi sử dụng các chức năng nâng cao.";
-"onboarding.welcome_badge" = "Định danh chính thức PHUCVN";
+"onboarding.welcome_badge" = "Định danh chính thức Ben App Vip";
 "onboarding.versions_title" = "Phiên bản iOS được hỗ trợ";
-"onboarding.versions_subtitle" = "PHUCVN IPA DEV đã được xác minh trên các khoảng bên dưới. Bản dựng ngoài phạm vi sẽ bị chặn.";
+"onboarding.versions_subtitle" = "Ben App Vip đã được xác minh trên các khoảng bên dưới. Bản dựng ngoài phạm vi sẽ bị chặn.";
 "onboarding.versions_footer" = "Thiết bị này: iOS %@ (%@)";
 "onboarding.beta" = "Bản thử nghiệm";
 "onboarding.developer_beta" = "Bản thử nghiệm dành cho nhà phát triển %@";
 "onboarding.public_beta" = "Bản thử nghiệm công khai %@";
 "onboarding.install_title" = "Yêu cầu chứng chỉ";
-"onboarding.install_message" = "PHUCVN IPA DEV cần phương thức ký được hỗ trợ để truy cập các tính năng của thiết bị.";
+"onboarding.install_message" = "Ben App Vip cần phương thức ký được hỗ trợ để truy cập các tính năng của thiết bị.";
 "onboarding.install_ok" = "iOS 26–27 (worse_query): hoạt động với phương thức ký giữ quyền App Group (AltStore, SideStore, Impactor, TrollStore hoặc ESign/Feather dùng profile có App Group).";
 "onboarding.install_bad" = "Sideloadly và chứng chỉ wildcard (*) thường không gắn App Group nên sẽ không truy cập được container trên iOS 26–27.";
-"onboarding.install_jailbreak" = "Trên iOS 14 đến iOS 27.3 beta 1 (24C5037i), PHUCVN IPA DEV hỗ trợ TrollStore / Jailbreak trên iOS 14–16 và hoạt động ổn định trên iOS 16–27.3 beta 1 chưa jailbreak.";
+"onboarding.install_jailbreak" = "Trên iOS 14 đến iOS 27.3 beta 1 (24C5037i), Ben App Vip hỗ trợ TrollStore / Jailbreak trên iOS 14–16 và hoạt động ổn định trên iOS 16–27.3 beta 1 chưa jailbreak.";
 "onboarding.install_footer" = "Hãy dùng chứng chỉ được hỗ trợ trên thiết bị chưa jailbreak trước khi tiếp tục.";
 
 "dashboard.exploit_access" = "Quyền exploit";

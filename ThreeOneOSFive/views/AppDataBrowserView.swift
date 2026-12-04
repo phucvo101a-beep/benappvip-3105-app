@@ -246,7 +246,7 @@ struct AppDataBrowserView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    StudioEyebrow(text: "PHUCVN  /  DATA STUDIO")
+                    StudioEyebrow(text: "BEN APP VIP  /  DATA STUDIO")
                     Spacer(minLength: 8)
                     AppStatusPill(title: apps.isEmpty ? "READY" : "LIVE", tint: AppTheme.success, usePulseLED: true, isPulseAnimated: isActive)
                 }

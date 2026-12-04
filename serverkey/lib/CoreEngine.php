@@ -1,6 +1,6 @@
 <?php
 /**
- * PHUCVN IPA DEV - V3 Cryptographic Auth Engine (PHP ext-sodium fallback matching serverkey_core Rust)
+ * Ben App Vip - V3 Cryptographic Auth Engine (PHP ext-sodium fallback matching serverkey_core Rust)
  */
 
 final class CoreEngine {

@@ -766,7 +766,7 @@ struct KeyGatekeeperView: View {
                         HStack(spacing: 10) {
                             Image(systemName: "key.fill")
                                 .compatForegroundStyle(AppTheme.accent)
-                            TextField("PHUCVN-XXXX-XXXX-XXXX", text: $inputKey)
+                            TextField("BENAPPVIP-XXXX-XXXX-XXXX", text: $inputKey)
                                 .compatTextInputAutocapitalization(.characters)
                                 .compatAutocorrectionDisabled(true)
                                 .font(.system(size: 14, weight: .bold, design: .monospaced))

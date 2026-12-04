@@ -354,7 +354,7 @@ struct HomeDashboardView: View {
             Capsule()
                 .fill(AppTheme.accentSoft.opacity(0.35))
                 .frame(width: 20, height: 1.5)
-            Text("PHUCVN IPA DEV")
+            Text("Ben App Vip")
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                 .tracking(1.6)
                 .compatForegroundStyle(AppTheme.subduedText.opacity(0.6))

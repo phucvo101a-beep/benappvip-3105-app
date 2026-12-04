@@ -1,4 +1,4 @@
-# Nginx Hardening Snippet for PHUCVN Server Key
+# Nginx Hardening Snippet for Ben App Vip Server Key
 # Include inside `server { ... }` block.
 
 location = /api/v3 {

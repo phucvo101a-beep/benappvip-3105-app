@@ -21,7 +21,7 @@ struct SettingsView: View {
                         SettingsValueRow(
                             symbol: "person.crop.circle.fill",
                             title: "Tác giả / Phát triển",
-                            value: "PHUCVN"
+                            value: "Ben App Vip"
                         )
                     }
 
@@ -338,7 +338,7 @@ struct SettingsView: View {
                         .compatForegroundStyle(Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
-                    Text("PHUCVN IPA DEV")
+                    Text("Ben App Vip")
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .compatForegroundStyle(AppTheme.accentSoft)
                 }
@@ -416,7 +416,7 @@ struct SettingsView: View {
 
     private var footer: some View {
         VStack(spacing: 6) {
-            Text("3105 × PHUCVN")
+            Text("3105 × Ben App Vip")
                 .font(.system(size: 10, weight: .heavy, design: .rounded))
                 .tracking(1.75)
                 .compatForegroundStyle(AppTheme.accentSoft.opacity(0.8))

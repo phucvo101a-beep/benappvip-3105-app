@@ -15,7 +15,7 @@ struct ThreeOneOSFiveApp: App {
         if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 {
             WQBridgeInitialize()
         }
-        log("app: PHUCVN IPA DEV launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
+        log("app: Ben App Vip launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
     private var language: AppLanguage { .vietnamese }
